@@ -9,18 +9,21 @@ public static class EpisodeTwoTeleportRules
         IReadOnlyDictionary<byte, byte[]> mapObjects, ref uint random)
     {
         if (data.Length != 65536 || tileDefinitions.Length < 256 || tileCategories.Count < 256 || tileRevealMarkers.Length < 256 ||
-            mapObjects is null || Word(data, 0x0096) != 2 || Word(data, 0x0388) != 25 || Word(data, 0x038A) != 25)
-            throw new NotSupportedException("C2 Teleport is recovered only for a complete level-two map.");
+            mapObjects is null || (Word(data, 0x0096), Word(data, 0x0388), Word(data, 0x038A)) is not
+                ((2, 25, 25) or (3, 48, 48) or (4, 56, 56) or (>= 5 and <= 27, 64, 64)))
+            throw new NotSupportedException("C2 Teleport requires a complete dungeon map."); // recovery-guard: e2-actor-scheduler
         int originX = data[0x4E23], originY = data[0x4E22];
         int width = Word(data, 0x038A), height = Word(data, 0x0388);
         uint state = random;
         (int X, int Y) destination = FindDestination(data, tileDefinitions, tileCategories, mapObjects,
-            originX, originY, ref state);
+            originX, originY, ref state, generatedDungeon: Word(data, 0x96) >= 3, itemEffect: true);
         EpisodeTwoPhaseDoorRules.Relocate(data, destination.X, destination.Y, width, height,
             $"C2 Teleport into a room event at ({destination.X},{destination.Y}) is not recovered.",
             () => RoomRevealRules.Reveal(data.AsSpan(0x0CF2, height * 64 * 3), width, height,
                 new MapPosition((short)destination.X, (short)destination.Y), tileRevealMarkers, tileDefinitions),
-            forceRoomViewport: true);
+            forceRoomViewport: true, allowUninitializedViewport: Word(data, 0x96) >= 3 &&
+                Word(data, 0x4A64) == 0 && Word(data, 0x4E6E) == 0 && Word(data, 0x3D92) == 0 &&
+                Word(data, 0x4CEE) == 0 && Word(data, 0x4EE4) == 0 && Word(data, 0x3D06) == 0);
         random = state;
         return;
 
@@ -28,10 +31,10 @@ public static class EpisodeTwoTeleportRules
 
     internal static (int X, int Y) FindDestination(byte[] data, byte[] tileDefinitions, IReadOnlyList<byte> tileCategories,
         IReadOnlyDictionary<byte, byte[]> mapObjects, int originX, int originY, ref uint random,
-        bool generatedDungeon = false, bool allowThiefEscape = false)
+        bool generatedDungeon = false, bool allowThiefEscape = false, bool itemEffect = false)
     {
         ushort level = Word(data, 0x0096);
-        bool supportedDungeon = level is >= 3 and <= 5 or 27 || level is 8 or 13 && data[0x4fce] == 0 ||
+        bool supportedDungeon = itemEffect && level is >= 3 and <= 27 || level is >= 3 and <= 5 or 27 || level is 8 or 13 && data[0x4fce] == 0 ||
             (level == 14 || level is 7 or 10 && data[0x4fce] == 0) &&
             allowThiefEscape;
         int width = Word(data, 0x038A), height = Word(data, 0x0388);

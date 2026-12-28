@@ -73,6 +73,8 @@ public static class EpisodeTwoEquipmentEffectRules
                 return ApplyResistance(data, kind - 35, parameter, reverse);
             case 93:
                 return ApplyResistance(data, 21, parameter, reverse);
+            case 61:
+                return ApplyResistance(data, 16, parameter, reverse);
             case 62:
                 return ApplyResistance(data, 11, parameter, reverse);
             case 90:

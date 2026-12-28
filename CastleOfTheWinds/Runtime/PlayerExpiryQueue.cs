@@ -52,12 +52,13 @@ internal static class PlayerExpiryQueue
         : effect.Type is >= 35 and <= 39 or >= 61 and <= 63 or >= 70 and <= 73;
     static bool Invisibility(TimedEffect effect, bool episodeTwo = false) => effect.Type == 71 && (!episodeTwo || effect.Parameter == 0xffff && effect.Arg0 == 0 && effect.Arg1 == 0);
     static bool TrueSight(TimedEffect effect, bool episodeTwo = false) => effect.Type == 73 && (!episodeTwo || effect.Parameter == 0xffff && effect.Arg0 == 0 && effect.Arg1 == 0);
+    static bool Confusion(TimedEffect effect) => effect is { Type: 31, Parameter: 0xffff, Arg0: 0, Arg1: 0 };
     static bool Type102(TimedEffect effect) => effect.Type == 102 && effect.Parameter == 0xffff && effect.Arg0 == 0 && effect.Arg1 == 0;
     static bool Speed(TimedEffect effect, bool episodeTwo = false) => effect.Type == 60 && (!episodeTwo || effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0);
     static bool Fastness(TimedEffect effect, bool episodeTwo = false) => effect.Type == 64 && (!episodeTwo || effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0);
     static bool RuneOfReturn(TimedEffect effect, bool episodeTwo = false) => effect.Type == 127 &&
         (!episodeTwo || effect.Parameter == 0 && effect.Arg0 == 0 && effect.Arg1 == 0);
-    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectObjects(effect) || DetectTraps(effect) || DetectMonsters(effect, episodeTwo) || Levitation(effect, episodeTwo) || Resistance(effect, episodeTwo) || Invisibility(effect, episodeTwo) || TrueSight(effect, episodeTwo) || Type102(effect) || Speed(effect, episodeTwo) || Fastness(effect, episodeTwo) || RuneOfReturn(effect, episodeTwo) || !episodeTwo && (WorldEffectQueue.IsItemSelector(effect) || WorldEffectQueue.IsTeleport(effect) || effect.Type == 105 && WorldEffectQueue.IsTargetSpell(effect.Parameter) || WorldEffectQueue.IsCreateTraps(effect) || WorldEffectQueue.IsRecovery(effect) || SupportsScalar(effect.Type) || effect.Type is 32 or 57 or 58 or 103 or 106 or 143 || WorldEffectQueue.IsEpisodeOneNoOp(effect.Type));
+    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectObjects(effect) || DetectTraps(effect) || DetectMonsters(effect, episodeTwo) || Levitation(effect, episodeTwo) || Resistance(effect, episodeTwo) || Invisibility(effect, episodeTwo) || TrueSight(effect, episodeTwo) || episodeTwo && Confusion(effect) || Type102(effect) || Speed(effect, episodeTwo) || Fastness(effect, episodeTwo) || RuneOfReturn(effect, episodeTwo) || !episodeTwo && (WorldEffectQueue.IsItemSelector(effect) || WorldEffectQueue.IsTeleport(effect) || effect.Type == 105 && WorldEffectQueue.IsTargetSpell(effect.Parameter) || WorldEffectQueue.IsCreateTraps(effect) || WorldEffectQueue.IsRecovery(effect) || SupportsScalar(effect.Type) || effect.Type is 32 or 57 or 58 or 103 or 106 or 143 || WorldEffectQueue.IsEpisodeOneNoOp(effect.Type));
     internal static void RequireSupportedEpisodeTwoEffect(TimedEffect effect)
     {
         if (!Supported(effect, episodeTwo: true)) throw new NotSupportedException($"C2 equipment expiry effect {effect.Type}/{effect.Parameter:x4}/{effect.Arg0:x4}/{effect.Arg1:x4} is not recovered."); // recovery-guard: e2-player-expiry
@@ -433,7 +434,7 @@ internal static class PlayerExpiryQueue
         var (current, pending) = ReadEpisodeTwo(data, items);
         static bool Recovered(TimedEffect effect) => effect.Arg0 == 0 && effect.Arg1 == 0 &&
             (effect.Type == 3 && effect.Parameter == 0xfffa ||
-             effect.Type is >= 35 and <= 45 && effect.Parameter is 0xffff or 0xfffe or 1 ||
+             Resistance(effect, true) || Confusion(effect) ||
              Levitation(effect, true) || Invisibility(effect, true) || TrueSight(effect, true) || DetectMonsters(effect, true) || Type102(effect) || Speed(effect, true) || Fastness(effect, true) || RuneOfReturn(effect, true));
         if (returnToKeep is null && ItemStore.Word(data, 0x0096) != 2 &&
             (current.Remaining != 0 && RuneOfReturn(current, true) || pending.Any(effect => RuneOfReturn(effect, true))))
@@ -455,7 +456,7 @@ internal static class PlayerExpiryQueue
                 ItemStore.Put(data, 0x4A42, unchecked((ushort)(ItemStore.Word(data, 0x4A42) - 1)));
                 return;
             }
-            if (Type102(effect)) return;
+            if (Type102(effect) || Confusion(effect)) return;
             if (Speed(effect, true))
             {
                 ItemStore.Put(data, 0x4E1A, unchecked((ushort)(ItemStore.Word(data, 0x4E1A) + unchecked((short)effect.Parameter))));

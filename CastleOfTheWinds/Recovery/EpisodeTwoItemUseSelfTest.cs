@@ -590,10 +590,73 @@ public static class EpisodeTwoItemUseSelfTest
         "d3ea5d240aa63e717a3754ad5995d437fe0abeaea953853477d84a9faed53ff5", "75accf4629967d330429da142b4ab5f57798f9d0c68a178d3ef116114953f0b4",
         "955b9f697ee34fe2773b4652ddabca3d1e798513890f29dcb824ddc7019cb706", "449159a72851b070cef928b1db11c3ddcf414f8bcfd40badf4859a95e72b2118"
     ];
+    // Integration coverage, separate from the captured native comparisons below.
+    static void CheckCarriedEffects(NeImage image, string path)
+    {
+        using var input = File.OpenRead(path);
+        using var gzip = new GZipStream(input, CompressionMode.Decompress);
+        using var buffer = new MemoryStream();
+        gzip.CopyTo(buffer);
+        byte[] save = buffer.ToArray(), definitions = image.Data(image.Segments[11]);
+        byte[] prices = image.Data(image.Segments[27]), weights = image.Data(image.Segments[12]);
+        uint seed = 7;
+        int tested = 0;
+        foreach (var (kind, last) in new[] { (1, 42), (2, 38), (3, 19), (4, 6) })
+        for (ushort subtype = 1; subtype <= last; subtype++)
+        {
+            var world = EpisodeTwoStartSession.Load(image, save).World;
+            byte[] data = world.Player.Data;
+            // Give the hero time to finish the action and start with a free monster timer.
+            ItemStore.Put(data, 0x4e02, 60);
+            ItemStore.Put(data, 0x4e04, 80);
+            Array.Clear(data, 0x4ee6, 10);
+            ItemStore.Put(data, 0x425a, 0);
+            var items = new ItemStore(world, image);
+            ushort belt = EpisodeTwoRandomItemFactoryRules.CreateKindFifteen(64, 6, 3, definitions, prices, weights,
+                ref seed, items.Allocate, (parent, slot, child) => items.Insert(parent, slot, child), items.Free);
+            Require(items.InsertPlayer(4, belt), "Cannot equip test belt.");
+            byte[] record = kind switch
+            {
+                1 => EpisodeTwoRandomItemFactoryRules.CreateKindOne(64, 6, subtype, definitions, ref seed),
+                2 => EpisodeTwoRandomItemFactoryRules.CreateKindTwo(64, 6, subtype, definitions, data, ref seed),
+                3 => EpisodeTwoRandomItemFactoryRules.CreateKindThree(64, 6, subtype, definitions, ref seed),
+                _ => EpisodeTwoRandomItemFactoryRules.CreateKindFour(64, 6, subtype, definitions, ref seed)
+            };
+            record[9] |= 1;
+            ushort handle = items.Allocate(record), pack = items.PlayerSlot(13);
+            ushort target = items.Contents(pack).First(h => h != 0);
+            if (kind == 2 && subtype == 32) items.Record(target)[9] = 5;
+            bool belted = items.Insert(belt, 3, handle);
+            Require(belted || items.Append(pack, handle), "Cannot carry test item.");
+            var game = new EpisodeTwoStartSession(image, world with { Player = world.Player with { Items = items.Records } }, false, false);
+            var view = game.ResolveTurn();
+            var before = view.State;
+            var goblin = view.Actors.First(a => a.Name == "Goblin" && a.X == 52 && a.Y == 3);
+            string label = $"C2 item {kind}/{subtype}";
+            Require(belted ? before.UseMenu!.Any(u => u.Handle == handle && u.Enabled)
+                : before.Bag.Any(i => i.Handle == handle && i.CanUse), label + " not offered.");
+            var result = game.Use(handle, game.ItemTargetSpell(handle) == 0 ? null : target);
+            if (result.State.LevelUpChoices is { Length: > 0 } options) game.ChooseLevelUpSpell(options[0].Index);
+            if (result.State.Targeting == "clairvoyance") game.CompleteClairvoyanceTarget(before.X + 1, before.Y);
+            else if (result.State.Targeting != null) game.CompleteSpellTarget(goblin.X, goblin.Y);
+            var after = game.ResolveTurn();
+            Require(after.State.Clock > before.Clock, label + " did not advance time.");
+            if (kind == 2 && subtype == 20)
+                Require(after.State.Mana == before.Mana && after.Actors.All(a => a.Handle != goblin.Handle),
+                    "Fire Bolt scroll should kill this Goblin without using mana.");
+            if (kind == 1 && subtype == 42) Require(after.State.Level == before.Level + 1, "Draught did not grant a level.");
+            if (kind < 3) Require(after.Belt[3] == null && after.State.Bag.All(i => i.Handle != handle), label + " not consumed.");
+            else Require(game.World.Player.Items[handle][14] == record[14] - 4, label + " did not spend one charge.");
+            tested++;
+        }
+        Console.WriteLine($"PASS C2 quick use across {tested} generated potion, scroll, book, wand and staff variants.");
+    }
+
     public static void Run(NeImage[] games)
     {
         NeImage image = games[1]; Require(image.Sha256 == SourceHash, "C2 item-use fixture belongs to a different executable.");
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/episode-2-item-use-oracle.json.gz"));
+        CheckCarriedEffects(image, Path.Combine(Path.GetDirectoryName(path)!, "../../analysis/fixtures/shade-north6.sav.gz"));
         using var file = File.OpenRead(path); using var gzip = new GZipStream(file, CompressionMode.Decompress);
         using JsonDocument fixture = JsonDocument.Parse(gzip); JsonElement root = fixture.RootElement;
         Require(root.GetProperty("sourceSha256").GetString() == SourceHash && root.GetProperty("resultSha256").GetString() == ResultHash &&

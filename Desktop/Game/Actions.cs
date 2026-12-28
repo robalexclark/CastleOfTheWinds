@@ -174,6 +174,7 @@ public partial class Main
         {
             IdentifyOption(list, held.Handle);
             UseOption(list, held.Handle);
+            if (second?.ItemUseHint(held.Handle) is { Length: > 0 } hint) Caption(list, hint);
             Link(list, "Return to pack   ·   " + held.Name, () => TransferBelt(held.Handle), GearIcon(held.Handle));
         }
         else
@@ -204,12 +205,15 @@ public partial class Main
 
     void UseSecond(ushort handle)
     {
-        if (Kind(handle).Kind == 4 && second.Snapshot().IdentifyStaffHandles?.Contains(handle) == true)
+        int spell = second.ItemTargetSpell(handle);
+        if (spell is 10 or 17)
         {
-            var list = Sheet("Choose an item to identify", ClearOverlay);
+            var list = Sheet(spell == 10 ? "Choose an item to identify" : "Choose a cursed item", ClearOverlay);
             var targets = Scroll(list, 320);
-            foreach (var item in state.IdentifyTargets ?? [])
-                Link(targets, item.Name, () => Refresh(second.Use(handle, item.Handle).Message), GearIcon(item.Handle));
+            foreach (var item in (spell == 10 ? state.IdentifyTargets : state.RemoveCurseTargets) ?? [])
+                if (item.Handle != handle)
+                    Link(targets, item.Name, () => Refresh(second.Use(handle, item.Handle).Message), GearIcon(item.Handle));
+            if (targets.GetChildCount() == 0) Caption(targets, "No eligible items.");
             Link(list, "Cancel", ClearOverlay);
             return;
         }
@@ -266,6 +270,7 @@ public partial class Main
             Caption(list, kind.Variant == 17 && Worn(5) != null ? "Remove your shield to wield a two-handed sword." :
                 Worn(2) is { CanRemove: false } weapon ? $"You cannot remove {weapon.Name} right now." : "This weapon cannot be equipped right now.");
         if (second != null && item.CanUse) Link(list, UseLabel(item.Handle), () => UseSecond(item.Handle));
+        else if (second?.ItemUseHint(item.Handle) is { Length: > 0 } hint) Caption(list, hint);
         if (game != null)
         {
             if (kind.Kind is >= 1 and <= 4 or 17)

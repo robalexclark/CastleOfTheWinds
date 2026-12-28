@@ -488,6 +488,28 @@ func run():
     expect("Belt 2   ·   Empty")
     await press(KEY_ESCAPE)
     print("PASS Act II belt equip, pack, hand, slot rearrangement, context menu and quick use")
+    # Imported hero after buying four identified items from keep merchants.
+    await press(KEY_ESCAPE)
+    await choose("Load a save")
+    game.find_children("*", "FileDialog", true, false)[0].file_selected.emit(ProjectSettings.globalize_path("res://../Checks/belt-shop.sav"))
+    await process_frame
+    await press(KEY_I)
+    await inventory_drag("4 Slot Belt", "Equipment4")
+    await inventory_drag("Spell Book: Heal Minor Wounds", "BeltSlot3")
+    await inventory_drag("Potion of Levitation", "BeltSlot1")
+    await choose("×")
+    await click_at(Vector2(405, 320), MOUSE_BUTTON_RIGHT)
+    await choose("Belt 4   ·   Read Spell Book")
+    expect("You learn the spell of Heal Minor Wounds")
+    quick = game.find_child("QuickBelt1", true, false)
+    await process_frame
+    var hover_belt = InputEventMouseMotion.new()
+    hover_belt.position = quick.get_global_rect().get_center()
+    root.push_input(hover_belt, true)
+    await process_frame
+    await click_at(hover_belt.position, MOUSE_BUTTON_LEFT)
+    expect("You float into the air!")
+    print("PASS Act II shop spellbook and levitation potion from belt slots four and two")
     await press(KEY_ESCAPE)
     await choose("New campaign")
     await choose("Begin journey")

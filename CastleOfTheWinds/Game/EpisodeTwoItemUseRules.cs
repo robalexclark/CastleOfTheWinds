@@ -5,7 +5,6 @@ namespace CastleOfTheWinds.Game;
 
 public static class EpisodeTwoItemUseRules
 {
-    // shortcut: exact captured item records only, broaden when additional native item-use cases are recovered.
     static readonly byte[] DetectMonstersPotion = Convert.FromHexString(
         "0104e80300000000540232005d907800ffff000000005d10000001000000000000000000000000000000");
     static readonly byte[] DetectMonstersScroll = Convert.FromHexString(
@@ -89,27 +88,31 @@ public static class EpisodeTwoItemUseRules
     internal const string RuneOfReturnCastMessage = "You feel the air charge around you...";
     internal const string RuneOfReturnExpiredMessage = "You feel yourself yanked in a direction you didn't know existed!";
     internal const string RuneOfReturnHelmMessage = "The charge is absorbed by the helm!";
-    // InventoryStorage restores capacity to the two saved effects, dropping the spare slot.
+    // Shop purchases set the identification bit. Save/load trims unused effect capacity.
+    static bool Matches(ReadOnlySpan<byte> item, ReadOnlySpan<byte> factory) =>
+        item.Length == factory.Length && item[..9].SequenceEqual(factory[..9]) &&
+        (item[9] & ~1) == factory[9] && item[10..].SequenceEqual(factory[10..]);
+
     static bool MatchesTwoEffectItem(ReadOnlySpan<byte> item, ReadOnlySpan<byte> factory) =>
-        item.SequenceEqual(factory) ||
-        item.Length == 32 && item[10] == 0x22 && item[..10].SequenceEqual(factory[..10]) &&
-        item[11..].SequenceEqual(factory[11..32]);
+        Matches(item, factory) ||
+        item.Length == 32 && item[10] == 0x22 && item[..9].SequenceEqual(factory[..9]) &&
+        (item[9] & ~1) == factory[9] && item[11..].SequenceEqual(factory[11..32]);
 
     public static bool IsDetectMonstersPotion(ReadOnlySpan<byte> item) => MatchesTwoEffectItem(item, DetectMonstersPotion);
-    public static bool IsDetectMonstersScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectMonstersScroll);
+    public static bool IsDetectMonstersScroll(ReadOnlySpan<byte> item) => Matches(item, DetectMonstersScroll);
     public static bool IsDistillationOfWater(ReadOnlySpan<byte> item) =>
         item.Length == DistillationOfWater.Length && item[10] is 0 or 0x10 &&
-        item[..10].SequenceEqual(DistillationOfWater.AsSpan(0, 10)) && item[11..].SequenceEqual(DistillationOfWater.AsSpan(11));
-    public static bool IsDetectObjectsPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectObjectsPotion);
-    public static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(PhaseDoorScroll);
-    public static bool IsShieldScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(ShieldScroll);
+        item[..9].SequenceEqual(DistillationOfWater.AsSpan(0, 9)) && item[9] <= 1 && item[11..].SequenceEqual(DistillationOfWater.AsSpan(11));
+    public static bool IsDetectObjectsPotion(ReadOnlySpan<byte> item) => Matches(item, DetectObjectsPotion);
+    public static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => Matches(item, PhaseDoorScroll);
+    public static bool IsShieldScroll(ReadOnlySpan<byte> item) => Matches(item, ShieldScroll);
     public static bool IsTeleportScroll(ReadOnlySpan<byte> item) => item.Length == TeleportScroll.Length && item[0] == 2 && item[1] == 16 &&
-        item[4..].SequenceEqual(TeleportScroll.AsSpan(4));
-    public static bool IsDetectObjectsScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectObjectsScroll);
-    public static bool IsDetectTrapsScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectTrapsScroll);
-    public static bool IsDetectTrapsPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectTrapsPotion);
-    public static bool IsMapQuadrantScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(MapQuadrantScroll);
-    public static bool IsMapLevelScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(MapLevelScroll);
+        item[4..9].SequenceEqual(TeleportScroll.AsSpan(4, 5)) && item[9] is 2 or 3 && item[10..].SequenceEqual(TeleportScroll.AsSpan(10));
+    public static bool IsDetectObjectsScroll(ReadOnlySpan<byte> item) => Matches(item, DetectObjectsScroll);
+    public static bool IsDetectTrapsScroll(ReadOnlySpan<byte> item) => Matches(item, DetectTrapsScroll);
+    public static bool IsDetectTrapsPotion(ReadOnlySpan<byte> item) => Matches(item, DetectTrapsPotion);
+    public static bool IsMapQuadrantScroll(ReadOnlySpan<byte> item) => Matches(item, MapQuadrantScroll);
+    public static bool IsMapLevelScroll(ReadOnlySpan<byte> item) => Matches(item, MapLevelScroll);
     public static bool IsSpellLearningBook(ReadOnlySpan<byte> item, int tier = 1) => tier is >= 1 and <= 5 &&
         item.Length == 22 && item[0] == 2 && item[1] == 1 &&
         BinaryPrimitives.ReadUInt32LittleEndian(item[2..]) == 400 * tier * tier &&
@@ -117,7 +120,7 @@ public static class EpisodeTwoItemUseRules
         item[10..16].SequenceEqual(SpellLearningBook.AsSpan(10, 6)) && item[18..].SequenceEqual(SpellLearningBook.AsSpan(18)) &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) < 32;
     public static bool IsLevitationPotion(ReadOnlySpan<byte> item) => MatchesTwoEffectItem(item, LevitationPotion);
-    public static bool IsLevitationScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(LevitationScroll);
+    public static bool IsLevitationScroll(ReadOnlySpan<byte> item) => Matches(item, LevitationScroll);
     public static bool IsType102Potion(ReadOnlySpan<byte> item) => MatchesTwoEffectItem(item, Type102Potion);
     public static bool IsTrueSightPotion(ReadOnlySpan<byte> item) => MatchesTwoEffectItem(item, TrueSightPotion);
     public static bool IsSpeedPotion(ReadOnlySpan<byte> item) => MatchesTwoEffectItem(item, SpeedPotion);
@@ -129,19 +132,19 @@ public static class EpisodeTwoItemUseRules
         return false;
     }
     public static bool IsInvisibilityPotion(ReadOnlySpan<byte> item) => InvisibilityPotionRules.Matches(item);
-    public static bool IsHealMinorWoundsPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(HealMinorWoundsPotion);
-    public static bool IsHealMediumWoundsPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(HealMediumWoundsPotion);
+    public static bool IsHealMinorWoundsPotion(ReadOnlySpan<byte> item) => Matches(item, HealMinorWoundsPotion);
+    public static bool IsHealMediumWoundsPotion(ReadOnlySpan<byte> item) => Matches(item, HealMediumWoundsPotion);
     public static bool TryReadRestoreAttributePotion(ReadOnlySpan<byte> item, out int attribute)
     {
         for (attribute = 0; attribute < RestoreAttributePotions.Length; attribute++)
-            if (item.SequenceEqual(RestoreAttributePotions[attribute])) return true;
+            if (Matches(item, RestoreAttributePotions[attribute])) return true;
         attribute = -1;
         return false;
     }
     public static bool TryReadAttributeChangePotion(ReadOnlySpan<byte> item, out int attribute, out bool increase)
     {
         for (int index = 0; index < AttributeChangePotions.Length; index++)
-            if (item.SequenceEqual(AttributeChangePotions[index]))
+            if (Matches(item, AttributeChangePotions[index]))
             {
                 attribute = index % 4;
                 increase = index >= 4;
@@ -224,7 +227,7 @@ public static class EpisodeTwoItemUseRules
             : ["You feel frailer!"];
     }
 
-    internal static string[] ApplyRestoreAttribute(Span<byte> data, int attribute, ItemStore items)
+    internal static string[] ApplyRestoreAttribute(Span<byte> data, int attribute, ItemStore items, bool onlyModifier2 = false)
     {
         if ((uint)attribute >= 4 || data.Length != 65536)
             throw new NotSupportedException("C2 single-attribute restoration is recovered only for legal level-two attributes.");
@@ -244,7 +247,7 @@ public static class EpisodeTwoItemUseRules
         var components = new AttributeComponents(baseValue, modifier4, modifier2, modifier8, data[0x4DF2 + offset]);
         var derived = ReadDerivedAttributes(data);
         var messages = new List<string>(2);
-        if (modifier4 < 0)
+        if (!onlyModifier2 && modifier4 < 0)
         {
             var changed = AttributeEffectRules.Change(attribute, components, derived, 4, (short)-modifier4);
             if (changed.DeathRequests != 0) throw new NotSupportedException("C2 attribute restoration death handling is not recovered.");

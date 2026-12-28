@@ -1658,7 +1658,7 @@ public sealed partial class EpisodeTwoStartSession
     bool pendingLightTarget;
     bool pendingMagicArrowTarget;
     PendingLevelUpAttack? pendingLevelUpAttack;
-    (EpisodeTwoExperienceProgress Progress, List<string> Messages)? disarmLevelUp;
+    (EpisodeTwoExperienceProgress Progress, List<string> Messages)? pendingExperienceChoice;
 
     internal RecoveredEpisodeTwoStartWorld World => world;
     internal byte[]? LevelZeroCache => levelZeroCache;
@@ -3448,7 +3448,7 @@ public sealed partial class EpisodeTwoStartSession
 
     void RequireNoPendingLevelUpChoice()
     {
-        if (pendingLevelUpAttack is not null || disarmLevelUp != null)
+        if (pendingLevelUpAttack is not null || pendingExperienceChoice != null)
             throw new NotSupportedException("Choose a level-up spell before continuing Episode Two.");
     }
 
@@ -3880,7 +3880,7 @@ public sealed partial class EpisodeTwoStartSession
         bool advancePlayerExpiry = !randomTrapdoor && !fallingTrapdoor &&
             ((Word(data, 0x96) == 4 && data[0x4fce] == 0 && !supportedSpikeTrap) ||
              Word(data, 0x040E) != 0 || Word(data, 0x4DEC) != 0 || Word(data, 0x4F1E) != 0 ||
-             Word(data, 0x4ee6) != 0 && Word(data, 0x4ee8) == 0x8c);
+             Word(data, 0x4ee6) != 0 && Word(data, 0x4ee8) is 0x8c or 0x8d or 0x8e);
         var expiryDayList = advancePlayerExpiry ? DungeonDayHandler(data, items, expiryMessages) : null;
         bool deferCalendarUntilTrap = supportedSpikeTrap || fallingTrapdoor || advancePlayerExpiry;
         if (destination is { } effectDestination && !randomTrapdoor && !fallingTrapdoor)
@@ -4330,11 +4330,11 @@ public sealed partial class EpisodeTwoStartSession
     {
         lock (gate)
         {
-            if (disarmLevelUp is { } disarm)
+            if (pendingExperienceChoice is { } disarm)
             {
                 disarm.Messages.Clear();
                 disarm.Progress.Choose(index);
-                if (disarm.Progress.IsComplete) disarmLevelUp = null;
+                if (disarm.Progress.IsComplete) pendingExperienceChoice = null;
                 return new(ReadState(), disarm.Messages.ToArray());
             }
             PendingLevelUpAttack pending = pendingLevelUpAttack ??
@@ -4399,8 +4399,8 @@ public sealed partial class EpisodeTwoStartSession
                 else _ = items.MergeOrdinaryInventories(floorList, loot);
                 ItemStore.Put(actor, 8, (ushort)0);
             }
-            // CASTLE2 cancels the dead target’s sleep timer after spell selection.
-            if (Word(data, 0x4ee8) == 0x8c && Word(data, 0x4eea) == actorHandle)
+            // Remove the timer before releasing the target handle.
+            if (Word(data, 0x4ee8) is 0x8c or 0x8d or 0x8e && Word(data, 0x4eea) == actorHandle)
                 ItemStore.Put(data, 0x4ee6, 0);
             RemoveScheduledActor(items, data, actorHandle);
             items.Free(actorHandle);
@@ -4618,7 +4618,7 @@ public sealed partial class EpisodeTwoStartSession
         } : null;
 
     bool SupportsDungeonDay(byte[] data) =>
-        Word(data, 0x96) >= 3 && Word(data, 0x4ee8) == 0x8c && Word(data, 0x425a) == 0 ||
+        Word(data, 0x96) >= 3 && Word(data, 0x4ee8) is 0x8c or 0x8d or 0x8e && Word(data, 0x425a) == 0 ||
         (Word(data, 0x0096) is 6 or 7 or 8 or 9 || Word(data, 0x96) is 10 or 11 && data[0x4fce] == 0 || Word(data, 0x96) == 5 && data[0x4fce] == 0 &&
             generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 6 * 36))) && Word(data, 0x4ee8) == 0x90;
 
@@ -4629,13 +4629,19 @@ public sealed partial class EpisodeTwoStartSession
         {
             ushort remaining = Word(data, 0x4ee6), parameter = Word(data, 0x4eea);
             if (remaining == 0) return;
-            if (Word(data, 0x4ee8) == 0x8c)
+            if (Word(data, 0x4ee8) is 0x8c or 0x8d or 0x8e)
             {
                 ItemStore.Put(data, 0x4ee6, (ushort)Math.Max(0, remaining - days));
                 if (remaining > days) return;
                 byte[] actor = items.Record(parameter);
                 if (actor.Length < 38 || Word(actor, 28) != parameter)
                     throw new InvalidDataException("Sleep expiry requires a creature on this floor.");
+                if (Word(data, 0x4ee8) is 0x8d or 0x8e)
+                {
+                    int offset = Word(data, 0x4ee8) == 0x8d ? 7 : 6;
+                    actor[offset] = checked((byte)(actor[offset] + SignedWord(data, 0x4eec)));
+                    return;
+                }
                 // A melee hit can clear sleep before the queued timer expires.
                 if ((Word(actor, 10) & 0x201) == 1) return;
                 if ((actor[11] & 2) == 0)
@@ -4725,7 +4731,7 @@ public sealed partial class EpisodeTwoStartSession
             if (request.Kind is ExperienceCall.LevelMessage or ExperienceCall.LearnMessage)
                 messages.Add(ProgressionTextRecovery.Read(image, request));
         });
-        if (!progress.IsComplete) disarmLevelUp = (progress, messages);
+        if (!progress.IsComplete) pendingExperienceChoice = (progress, messages);
         return staged;
     }
 
@@ -7067,17 +7073,26 @@ public sealed partial class EpisodeTwoStartSession
     }
 
     void SummonNearPlayer(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items,
-        uint now, int action, uint random)
+        uint now, int action, uint random, byte[]? target = null)
     {
         byte[] creatureCode = image.Data(image.Segments[15]);
-        MapPosition? destination = EpisodeTwoRoomSpawnRules.FindAdjacent(data, terrainDefinitions, 5, Resolve);
+        MapPosition? destination = target == null ? EpisodeTwoRoomSpawnRules.FindAdjacent(data, terrainDefinitions, 5, Resolve) :
+            action == 31 ? new MapPosition(target[23], target[22]) :
+            EpisodeTwoRoomSpawnRules.FindAdjacent(data, terrainDefinitions, 5, new(target[23], target[22]), Resolve);
         destination ??= EpisodeTwoRoomSpawnRules.FindRandom(data, terrainDefinitions, 5, Resolve, ref random);
         if (destination is not MapPosition point)
             throw new NotSupportedException("C2 Wizard summon has no recovered passable destination.");
 
         byte[] templates = image.Data(image.Segments[16]);
         ushort templateIndex = 0, createGroup = 1;
-        if (action == 11)
+        if (action == 35 && target != null)
+        {
+            templateIndex = target[1];
+            createGroup = 0;
+        }
+        else if (action == 31 && target != null)
+            (templateIndex, createGroup) = EpisodeTwoTransmogrifyRules.Select(templates, Word(data, 0x3d98 + Word(data, 0x96) * 0x24), ref random);
+        else if (action == 11)
         {
             const ushort group = 9;
             ushort count = Word(templates, 0x045c + group * 2);
@@ -7149,6 +7164,20 @@ public sealed partial class EpisodeTwoStartSession
         else if (!stagedWorld.MapObjects.TryGetValue(objectIndex, out mapObject!) ||
                  !stagedWorld.ObjectHandles.ContainsKey(objectIndex))
             throw new InvalidDataException("C2 Summon Monster destination object is unresolved.");
+        if (target != null)
+        {
+            entity[24] = data[0x4e22];
+            entity[25] = data[0x4e23];
+            if (action == 31)
+            {
+                ushort old = Word(target, 28);
+                if (Word(mapObject, 0) != old) throw new InvalidDataException("The monster has moved.");
+                ItemStore.Put(entity, 2, EpisodeTwoTransmogrifyRules.PreserveHealth(Word(target, 2), Word(target, 4), Word(entity, 4)));
+                if (Word(target, 8) != 0) items.FreeInventory(Word(target, 8));
+                RemoveScheduledActor(items, data, old);
+                items.Free(old);
+            }
+        }
         ItemStore.Put(mapObject, 0, summoned);
         mapObject.CopyTo(items.Record(stagedWorld.ObjectHandles[objectIndex]), 0);
         items.RegisterEntity(summoned);
@@ -8702,14 +8731,123 @@ public sealed partial class EpisodeTwoStartSession
         ItemStore.Put(data, 0x0410, 1);
     }
 
+    // Match the live factory descriptors, ignoring shop identification and unused capacity.
+    bool IsSpecialPotion(ReadOnlySpan<byte> item)
+    {
+        if (item.Length < 22 || item[0] != 1 || item[1] is not (6 or 7 or 14 or 29 or >= 30 and <= 33 or 42)) return false;
+        uint seed = 0;
+        var expected = EpisodeTwoRandomItemFactoryRules.CreateKindOne(0x40, 1, item[1], image.Data(image.Segments[11]), ref seed);
+        int count = expected[10] & 15;
+        return item[..9].SequenceEqual(expected.AsSpan(0, 9)) && item[9] is 2 or 3 &&
+            (item[10] & 15) == count && (item[10] >> 4) >= count && item.Length == 12 + 10 * (item[10] >> 4) &&
+            item[11..(12 + count * 10)].SequenceEqual(expected.AsSpan(11, 1 + count * 10));
+    }
+
+    void ApplySpecialPotion(byte[] data, ItemStore items, byte[] item, List<string> messages)
+    {
+        switch (item[1])
+        {
+            case 6:
+                // CASTLE2 1068:0736 dispatches effect 31 directly to the common return at 0fe5.
+                PlayerExpiryQueue.InsertEpisodeTwoEffect(data, items, new(30, 31, 0xffff, 0, 0));
+                messages.Add(EpisodeTwoItemUseRules.NoEffectMessage);
+                break;
+            case 7:
+                ItemStore.Put(data, 0x4a1e + 14 * 2, 0);
+                messages.Add("Your fear subsides.");
+                break;
+            case 29:
+                for (int i = 0; i < 4; i++)
+                    if ((sbyte)data[0x4dfa + i] < 0)
+                        messages.AddRange(EpisodeTwoItemUseRules.ApplyRestoreAttribute(data, i, items, onlyModifier2: true));
+                break;
+            case 42: // Experience is awarded after the turn commits.
+                break;
+            case 14 or >= 30 and <= 33:
+                for (int i = 12; i < 12 + 10 * (item[10] & 15); i += 10)
+                {
+                    ushort flags = Word(item, i), type = (ushort)(flags & 0x3ff), value = Word(item, i + 4);
+                    if ((flags & 0x8000) != 0)
+                        PlayerExpiryQueue.InsertEpisodeTwoEffect(data, items, new((ushort)(Word(item, i + 2) >> 2), type, value, 0, 0));
+                    else if (EpisodeTwoEquipmentEffectRules.ApplyImmediate(data, type, value, 0, 0, false) is string notice)
+                        messages.Add(notice);
+                }
+                break;
+        }
+    }
+
+    static bool SummonsMonster(ReadOnlySpan<byte> item) =>
+        item is [2, 2, 0, 0, 0, 0, 0, 0, 0x54, 2 or 3, 0x11, 0, 0x7c, 0x10, 0, 0, 255, 255, 255, 255, 0, 0] ||
+        item.Length is 32 or 42 && item[..32] is [3, 7, 0, 0, 0, 0, 0, 0, 0x64, 2 or 3, 0x22 or 0x32, 0, 0, 0, _, 0,
+            0, 0, 0, 0, 0, 0, 0x7c, 0x10, 0, 0, 255, 255, 255, 255, 255, 255];
+
+    static bool SleepScroll(ReadOnlySpan<byte> item) =>
+        item is [2, 24, 0, 0, 0, 0, 0, 0, 0x54, 2 or 3, 0x11, 0, 0x8f, 0x10, 0, 0, 0x58, 2, 0, 0, 0, 0];
+
+    public string ItemUseHint(ushort handle)
+    {
+        lock (gate)
+        {
+            byte[] item = world.Player.Items[handle];
+            byte[] data = world.Player.Data;
+            if (item[0] is < 1 or > 4 || CanUseItem(item)) return "";
+            if (Word(data, 0x96) < 2) return "Try using this item in the dungeon.";
+            if (Word(data, 0x425a) != 0 || Word(data, 0x4ee6) != 0)
+            {
+                int spell = item[0] == 3 ? ChargedSpell(item) : item.Length >= 18 && item[0] == 2 ? Word(item, 16) : 0;
+                if (spell is 23 or 24 or 31 or 33) return "Wait for the active dungeon effect to end before targeting another monster.";
+            }
+            return "This item cannot be used here. It will stay in your inventory.";
+        }
+    }
+
     bool CanUseItem(byte[] item)
     {
-        ushort level = Word(world.Player.Data, 0x96);
-        if (level == 0 || level == 2 && world.Player.Data[0x4FCE] == 1)
-            return HealingItemRules.TryRead(item, out _, out _) || ManaRestorationItemRules.TryRead(item, out _, out _);
-        return level >= 2 && world.Player.Data[0x4FCE] == 0 &&
-            (CanReadReturnRune(item) || CanUseDetectionWand(item) || CanUseIdentifyStaff(item) || CanUseSummonUndeadStaff(item) ||
-             ProjectileScrollSpell(item) != 0 || CanReadCreateTraps(item) || CanReadDungeonBook(item) || EpisodeTwoItemUseRules.IsSupported(item));
+        byte[] data = world.Player.Data;
+        ushort level = Word(data, 0x96);
+        if (level is not (0 or >= 2 and <= 27) || data[0x4fce] != 0 && !(level is 0 or 2 && data[0x4fce] == 1))
+            return false;
+        if (ImmediateItemSpell(item) is > 0 and var spell) return spell != 25 || level >= 2;
+        if (CanReadBook(item) || IsSpecialPotion(item)) return true;
+        if (SummonsMonster(item) || SleepScroll(item)) return level >= 3;
+        if (ChargedSpell(item) == 26) return level >= 3 && Word(data, 0x4f1e) == 0 && Word(data, 0x4dec) == 0;
+        if (CanReadReturnRune(item) || CanUseSummonUndeadStaff(item) || ProjectileItemSpell(item) != 0 || CanReadCreateTraps(item)) return true;
+        if (level == 0 && (EpisodeTwoItemUseRules.IsPhaseDoorScroll(item) || EpisodeTwoItemUseRules.IsMapLevelScroll(item) ||
+            EpisodeTwoItemUseRules.IsMapQuadrantScroll(item))) return false;
+        if (EpisodeTwoItemUseRules.IsTeleportScroll(item)) return level >= 2 && data[0x4fce] == 0;
+        return EpisodeTwoItemUseRules.IsSupported(item);
+    }
+
+    // Spell-bearing scrolls, wands and staves carry the spell index in effect 105.
+    static int ChargedSpell(ReadOnlySpan<byte> item)
+    {
+        if (item.Length is not (32 or 42) || item[10] != (item.Length == 32 ? 0x22 : 0x32) ||
+            item[..32] is not [3 or 4, _, _, _, _, _, 0, 0, 0x64, 2 or 3, _, 0, 0, 0, _, 0,
+                0, 0, 0, 0, 0, 0, 0x69, 0x10, 0, 0, var spell, 0, 0, 0, 0, 0]) return 0;
+        return (item[0], item[1], spell) is
+            (3, 1, 2) or (3, 2, 3) or (3, 3, 1) or (3, 4, 8) or (3, 5, 9) or (3, 6, 32) or (3, 8, 23) or (3, 9, 7) or (3, 10, 16) or
+            (3, 11, 24) or (3, 12, 33) or (3, 13, 34) or (3, 14, 15) or (3, 15, 35) or (3, 16, 13) or (3, 17, 31) or (3, 18, 29) or (3, 19, 28) or
+            (4, 1, 14) or (4, 2, 10) or (4, 4, 26) or (4, 5, 27) or (4, 6, 30) ? spell : 0;
+    }
+
+    static int ImmediateItemSpell(ReadOnlySpan<byte> item)
+    {
+        if (item is [2, var subtype, _, _, 0, 0, 0, 0, 0x54, 2 or 3, 0x11, 0, 0x69, 0x10, 0, 0, var spell, 0, 0, 0, 0, 0] &&
+            ((subtype, spell) is (12, 10) or (32, 17) or (17, 25) || subtype is >= 25 and <= 29 && spell == subtype - 7))
+            return spell;
+        int charged = ChargedSpell(item);
+        return charged is 1 or 8 or 9 or 10 or 14 or 27 or 30 ? charged : 0;
+    }
+
+    public int ItemTargetSpell(ushort handle)
+    {
+        lock (gate)
+        {
+            byte[] item = world.Player.Items[handle];
+            if (item[0] == 4 && ChargedSpell(item) == 10 && item[14] < 4) return 0;
+            int spell = ImmediateItemSpell(item);
+            return spell is 10 or 17 ? spell : 0;
+        }
     }
 
     bool CanReadReturnRune(ReadOnlySpan<byte> item) =>
@@ -8718,23 +8856,65 @@ public sealed partial class EpisodeTwoStartSession
         item.Length == 22 && item[0] == 2 && item[1] == 10 && item[12] == 126 && item[13] == 0x10 &&
         !item[14..].ContainsAnyExcept((byte)0);
 
-    bool CanUseDetectionWand(ReadOnlySpan<byte> item) =>
-        Word(world.Player.Data, 0x96) is 5 or 6 && world.Player.Data[0x4fce] == 0 &&
-        item is [3, 3, _, _, _, _, 0, 0, 0x64, 2 or 3, 0x22, 0, 0, 0, _, 0,
-            0, 0, 0, 0, 0, 0, 0x69, 0x10, 0, 0, 1, 0, 0, 0, 0, 0];
-
-    bool CanUseIdentifyStaff(ReadOnlySpan<byte> item) =>
-        Word(world.Player.Data, 0x96) is >= 6 and <= 27 && world.Player.Data[0x4fce] == 0 &&
-        item is [4, 2, _, _, _, _, 0, 0, 0x64, 2 or 3, 0x22, 0, 0, 0, _, 0,
-            0, 0, 0, 0, 0, 0, 0x69, 0x10, 0, 0, 10, 0, 0, 0, 0, 0];
-
     bool CanUseSummonUndeadStaff(ReadOnlySpan<byte> item)
     {
         byte[] data = world.Player.Data;
-        return Word(data, 0x96) == 26 && data[0x4fce] == 0 &&
+        return Word(data, 0x96) is >= 3 and <= 27 && data[0x4fce] == 0 &&
             Word(data, 0x4e1a) == 100 && Word(data, 0x4e1c) == 100 &&
-            item is [4, 3, 0, 0, 0, 0, 0, 0, 0x64, 2 or 3, 0x22, 0, 0, 0, _, 0,
+            item.Length is 32 or 42 && item[..32] is [4, 3, 0, 0, 0, 0, 0, 0, 0x64, 2 or 3, 0x22 or 0x32, 0, 0, 0, _, 0,
                 0, 0, 0, 0, 0, 0, 0x7d, 0x10, 0, 0, 0, 0, 0, 0, 0, 0];
+    }
+
+    void ApplyItemSpell(RecoveredEpisodeTwoStartWorld staged, ItemStore items, int spell, ushort? target, List<string> messages)
+    {
+        byte[] data = staged.Player.Data;
+        switch (spell)
+        {
+            case 1:
+                ObjectDetectionRules.Reveal(data.AsSpan(0x0cf2, 0x3000), staged.Width, staged.Height, staged.MapObjects);
+                messages.Add("You sense objects");
+                break;
+            case 8:
+                if (EpisodeTwoItemUseRules.ScheduleDetectMonsters(data, items, 15)) messages.Add("You sense monsters");
+                break;
+            case 9:
+                RevealTraps(data);
+                messages.Add("You sense traps");
+                break;
+            case 10:
+                byte[] identified = FindIdentifyTarget(items, data, target ?? 0);
+                EpisodeTwoItemKnowledgeRules.Apply(3, data, identified);
+                messages.Add(EpisodeTwoTableItemNameRecovery.ReadName(image, identified, data));
+                break;
+            case 17:
+                FindRemoveCurseTarget(items, target ?? 0)[9] |= 7;
+                messages.Add("The curse is lifted.");
+                break;
+            case 14 or 27 or 30:
+                ushort hp = Word(data, 0x4E02), max = Word(data, 0x4E04);
+                ItemStore.Put(data, 0x4E02, spell == 27 ? SpellCastingRules.HealMajorWounds(hp, max) :
+                    SpellCastingRules.HealWounds(hp, max, spell == 14 ? (ushort)16 : (ushort)100, spell == 14 ? (ushort)40 : (ushort)100));
+                messages.Add("You feel healthier!");
+                break;
+            case >= 18 and <= 22:
+                messages.Add(EpisodeTwoItemUseRules.ApplyResistanceSpell(data, items, spell));
+                break;
+            case 25:
+                uint random = ItemStore.Read32(data, 0x4fca);
+                EpisodeTwoTeleportRules.Apply(data, tileDefinitions, tileCategories, tileRevealMarkers, staged.MapObjects, ref random);
+                ItemStore.Put32(data, 0x4fca, random);
+                break;
+            default: throw new ArgumentOutOfRangeException(nameof(spell));
+        }
+    }
+
+    void SpendCharge(byte[] data, byte[] item)
+    {
+        item[14] -= 4;
+        EpisodeTwoItemKnowledgeRules.Apply(2, data, item);
+        int entry = (item[0] == 3 ? 0x22a3 : 0x1f49) + item[1] * 14;
+        uint debit = ItemStore.Read32(image.Data(image.Segments[11]), entry + 8);
+        ItemStore.Put32(item, 2, unchecked(ItemStore.Read32(item, 2) - debit));
     }
 
     EpisodeTwoItemUseResult UseChargedItem(ushort handle, ushort? targetHandle)
@@ -8744,6 +8924,8 @@ public sealed partial class EpisodeTwoStartSession
         if (generatedFloorNextHandle is ushort next) items.RestoreNextHandle(next);
         byte[] data = staged.Player.Data, item = items.Record(handle);
         List<string> messages = [];
+        bool early = Word(data, 0x96) <= 2;
+        if (early) RequireEquipmentAction(data, items);
         // Only an attempted use after depletion identifies the item.
         if (item[14] < 4)
         {
@@ -8752,26 +8934,30 @@ public sealed partial class EpisodeTwoStartSession
         }
         else
         {
-            item[14] -= 4;
-            EpisodeTwoItemKnowledgeRules.Apply(2, data, item);
-            if (item[0] == 3)
+            SpendCharge(data, item);
+            if (ImmediateItemSpell(item) is > 0 and var spell)
             {
-                ItemStore.Put32(item, 2, unchecked(ItemStore.Read32(item, 2) - 125u));
-                ObjectDetectionRules.Reveal(data.AsSpan(0x0cf2, 0x3000), staged.Width, staged.Height, staged.MapObjects);
-                messages.Add("You sense objects");
+                // Explicit cancellation after activating an identification staff still costs a charge.
+                if (spell != 10 || targetHandle != 0) ApplyItemSpell(staged, items, spell, targetHandle, messages);
             }
-            else if (item[1] == 2)
+            else if (ChargedSpell(item) == 32)
             {
-                // CASTLE2 charges 300 in value and one use even when the selector returns zero.
-                ItemStore.Put32(item, 2, unchecked(ItemStore.Read32(item, 2) - 300u));
-                if (targetHandle is > 0)
-                {
-                    byte[] target = FindIdentifyTarget(items, data, targetHandle.Value);
-                    EpisodeTwoItemKnowledgeRules.Apply(3, data, target);
-                    messages.Add(EpisodeTwoTableItemNameRecovery.ReadName(image, target, data));
-                }
+                CreateTraps(staged, items);
+                messages.Add("You feel endangered!!");
             }
-            else SummonNearPlayer(data, staged, items, ItemStore.Read32(data, 0x3d0a), 11, ItemStore.Read32(data, 0x4fca));
+            else if (ChargedSpell(item) == 26)
+            {
+                bool blocked = Carries(items, 9, 8);
+                if (!blocked) ChargeReturnRune(data, items);
+                messages.Add(blocked ? EpisodeTwoItemUseRules.RuneOfReturnHelmMessage : EpisodeTwoItemUseRules.RuneOfReturnCastMessage);
+            }
+            else SummonNearPlayer(data, staged, items, ItemStore.Read32(data, 0x3d0a), SummonsMonster(item) ? 10 : 11, ItemStore.Read32(data, 0x4fca));
+        }
+        if (early)
+        {
+            messages.AddRange(AdvanceEquipmentTime(data, staged, items, 100));
+            world = WithRetainedMapRecords(staged, items);
+            return new(ReadState(), messages.ToArray());
         }
         AdvanceDungeonAction(staged, items, 100, messages);
         world = staged with { Player = staged.Player with { Items = items.Records.ToDictionary() } };
@@ -8779,22 +8965,27 @@ public sealed partial class EpisodeTwoStartSession
         return new(ReadState(), messages.ToArray());
     }
 
-    ushort ProjectileScrollSpell(ReadOnlySpan<byte> item)
+    ushort ProjectileItemSpell(ReadOnlySpan<byte> item)
     {
         byte[] data = world.Player.Data;
-        if (data[0x4fce] != 0 || Word(data, 0x4e1a) != 100 || Word(data, 0x4e1c) is not (100 or 150) ||
-            item is not [2, var subtype, _, _, 0, 0, 0, 0, 0x54, 2, 17, 0, 0x69, 16, 0, 0, var spell, 0, 0, 0, 0, 0])
-            return 0;
-        if (Word(data, 0x96) is >= 3 and <= 27 && subtype == 14 && spell == 7) return spell;
-        if (Word(data, 0x4e1c) != 100) return 0;
-        return (Word(data, 0x96), subtype, spell) is (>= 3 and <= 27, 21, 13) or (21, 36, 28) ? spell : (ushort)0;
+        if (Word(data, 0x96) is < 3 or > 27 || data[0x4fce] != 0 || Word(data, 0x4e1a) != 100) return 0;
+        int spell = item switch
+        {
+            [2, var subtype, _, _, 0, 0, 0, 0, 0x54, 2 or 3, 17, 0, 0x69, 16, 0, 0, var index, 0, 0, 0, 0, 0]
+                when (subtype, index) is (3, 3) or (14, 7) or (19, 16) or (20, 15) or (21, 13) or (22, 23) or (23, 24) or (30, 33) or (33, 29) or (34, 34) or (35, 35) or (36, 28) or (37, 31) => index,
+            _ when ChargedSpell(item) is 2 or 3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35 => item[26],
+            _ => 0
+        };
+        if (spell is 23 or 24 or 31 or 33 && (Word(data, 0x425a) != 0 || Word(data, 0x4ee6) != 0)) return 0;
+        ushort speed = Word(data, 0x4e1c);
+        return speed == 100 || speed == 150 && spell == 7 ? (ushort)spell : (ushort)0;
     }
 
     bool CanReadCreateTraps(ReadOnlySpan<byte> item)
     {
         byte[] data = world.Player.Data;
-        if (item is not [2, 13, 0, 0, 0, 0, 0, 0, 0x54, 2, 17, 0, 0x69, 16, 0, 0, 32, 0, 0, 0, 0, 0] ||
-            data[0x4fce] != 0 || Word(data, 0x96) is not (13 or 15 or 22) ||
+        if (ChargedSpell(item) != 32 && item is not [2, 13, 0, 0, 0, 0, 0, 0, 0x54, 2 or 3, 17, 0, 0x69, 16, 0, 0, 32, 0, 0, 0, 0, 0] ||
+            data[0x4fce] != 0 || Word(data, 0x96) is not (>= 3 and <= 27) ||
             Word(data, 0x4e1a) != 100 || Word(data, 0x4e1c) != 100) return false;
 
         // The planner uses a local RNG copy. Do not offer an action with no legal placements.
@@ -8830,10 +9021,10 @@ public sealed partial class EpisodeTwoStartSession
             };
     }
 
-    bool CanReadDungeonBook(ReadOnlySpan<byte> item)
+    bool CanReadBook(ReadOnlySpan<byte> item)
     {
         byte[] data = world.Player.Data;
-        if (data[0x4fce] != 0 || Word(data, 0x96) is < 3 or > 27 || item.Length != 22) return false;
+        if (item.Length != 22) return false;
         int index = Word(item, 16);
         // CreateKindTwo prices books by spell tier and skips disabled spells.
         return index < 32 && data[0x55c + index * 12] != 0xfe &&
@@ -8874,16 +9065,30 @@ public sealed partial class EpisodeTwoStartSession
         BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4FCA), random);
     }
 
-    EpisodeTwoItemUseResult UseDungeonItem(ushort container, ushort handle)
+    EpisodeTwoItemUseResult UseConsumable(ushort container, ushort handle, ushort? targetHandle)
     {
         var staged = CloneWorld(world);
         var items = new ItemStore(staged, image);
         if (generatedFloorNextHandle is ushort nextHandle) items.RestoreNextHandle(nextHandle);
         List<string> messages = [];
+        bool early = Word(staged.Player.Data, 0x96) <= 2;
+        if (early) RequireEquipmentAction(staged.Player.Data, items);
         bool monsterPotion = EpisodeTwoItemUseRules.IsDetectMonstersPotion(items.Record(handle));
         bool monsterDetection = monsterPotion || EpisodeTwoItemUseRules.IsDetectMonstersScroll(items.Record(handle));
         bool mapLevel = EpisodeTwoItemUseRules.IsMapLevelScroll(items.Record(handle));
-        if (CanReadReturnRune(items.Record(handle)))
+        bool gainLevel = false, sleep = SleepScroll(items.Record(handle));
+        if (sleep) messages.Add("You fall asleep!");
+        else if (SummonsMonster(items.Record(handle)))
+            SummonNearPlayer(staged.Player.Data, staged, items, ItemStore.Read32(staged.Player.Data, 0x3d0a), 10,
+                ItemStore.Read32(staged.Player.Data, 0x4fca));
+        else if (IsSpecialPotion(items.Record(handle)))
+        {
+            gainLevel = items.Record(handle)[1] == 42;
+            ApplySpecialPotion(staged.Player.Data, items, items.Record(handle), messages);
+        }
+        else if (ImmediateItemSpell(items.Record(handle)) is > 0 and var spell)
+            ApplyItemSpell(staged, items, spell, targetHandle, messages);
+        else if (CanReadReturnRune(items.Record(handle)))
         {
             bool blocked = Carries(items, 9, 8);
             if (!blocked) ChargeReturnRune(staged.Player.Data, items);
@@ -8958,19 +9163,47 @@ public sealed partial class EpisodeTwoStartSession
             ApplyPhaseDoor(staged);
         else if (EpisodeTwoItemUseRules.IsDistillationOfWater(items.Record(handle)))
             messages.Add(EpisodeTwoItemUseRules.NoEffectMessage);
-        else if (CanReadDungeonBook(items.Record(handle)))
+        else if (CanReadBook(items.Record(handle)))
             messages.Add(LearnFromBook(staged.Player.Data, Word(items.Record(handle), 16)));
-        else if (!monsterDetection)
+        else if (CanReadCreateTraps(items.Record(handle)))
         {
             CreateTraps(staged, items);
             messages.Add("You feel endangered!!");
         }
+        else if (!monsterDetection) throw new ArgumentException("This item has no consumable effect.", nameof(handle));
         EpisodeTwoItemKnowledgeRules.Apply(2, staged.Player.Data, items.Record(handle));
         items.Remove(container, handle);
         items.FreeInventory(handle);
         if (monsterDetection && EpisodeTwoItemUseRules.ScheduleDetectMonsters(staged.Player.Data, items,
                 monsterPotion ? (ushort)30 : (ushort)15))
             messages.Add("You sense monsters");
+        EpisodeTwoItemUseResult Finish()
+        {
+            if (gainLevel && staged.Player.Data[0x4fce] != 4)
+            {
+                byte[] data = staged.Player.Data;
+                uint next = ExperienceRules.Threshold(Word(data, 0x4e0a), Word(data, 0x4d66), Word(data, 0xae));
+                uint xp = ItemStore.Read32(data, 0x4e0c);
+                if (Word(data, 0x4e0a) >= 29 || next <= xp) messages.Add(EpisodeTwoItemUseRules.NoEffectMessage);
+                else
+                {
+                    var progress = new EpisodeTwoExperienceProgress(data, next - xp, request =>
+                    {
+                        if (request.Kind is ExperienceCall.LevelMessage or ExperienceCall.LearnMessage)
+                            messages.Add(ProgressionTextRecovery.Read(image, request));
+                    });
+                    if (!progress.IsComplete) pendingExperienceChoice = (progress, messages);
+                }
+            }
+            world = WithRetainedMapRecords(staged, items);
+            if (generatedFloorNextHandle is not null) generatedFloorNextHandle = items.NextHandle;
+            return new(ReadState(), messages.ToArray());
+        }
+        if (early)
+        {
+            messages.AddRange(AdvanceEquipmentTime(staged.Player.Data, staged, items, 100));
+            return Finish();
+        }
         ushort elapsed = ActionCostRules.ScaleRatio(100, Word(staged.Player.Data, 0x4E1C), Word(staged.Player.Data, 0x4E1A));
         bool returning = false;
         AdvanceDungeonAction(staged, items, elapsed, messages, () => returning = true);
@@ -8980,9 +9213,13 @@ public sealed partial class EpisodeTwoStartSession
                 2, 0, null, messages.ToArray(), actionAlreadyAdvanced: true);
             return new(arrival.State, arrival.Message?.Split('\n') ?? []);
         }
-        world = staged with { Player = staged.Player with { Items = items.Records.ToDictionary() } };
-        if (generatedFloorNextHandle is not null) generatedFloorNextHandle = items.NextHandle;
-        return new(ReadState(), messages.ToArray());
+        if (sleep && staged.Player.Data[0x4fce] != 4)
+        {
+            ItemStore.Put(staged.Player.Data, 0x23a, 0x39);
+            ItemStore.Put(staged.Player.Data, 0x23c, 600);
+            DispatchGeneratedQueuedTime(staged.Player.Data, staged, items, messages);
+        }
+        return Finish();
     }
 
     EpisodeTwoSessionSnapshot RequireMerchant()
@@ -9120,73 +9357,59 @@ public sealed partial class EpisodeTwoStartSession
 
             ItemStore source = new(world, image);
             ushort container = CarriedContainer(source, handle);
-            if (CanUseIdentifyStaff(source.Record(handle)))
-            {
-                if (targetHandle is null && source.Record(handle)[14] >= 4)
-                    throw new ArgumentException("Choose an item or explicitly cancel identification.");
-                return UseChargedItem(handle, targetHandle);
-            }
-            if (CanUseDetectionWand(source.Record(handle)) || CanUseSummonUndeadStaff(source.Record(handle)))
-                return UseChargedItem(handle, null);
-            bool phaseDoor = EpisodeTwoItemUseRules.IsPhaseDoorScroll(source.Record(handle));
-            bool levitationPotion = EpisodeTwoItemUseRules.IsLevitationPotion(source.Record(handle));
-            bool levitationScroll = EpisodeTwoItemUseRules.IsLevitationScroll(source.Record(handle));
-            bool distillationOfWater = EpisodeTwoItemUseRules.IsDistillationOfWater(source.Record(handle));
-            bool type102Potion = EpisodeTwoItemUseRules.IsType102Potion(source.Record(handle));
-            bool trueSightPotion = EpisodeTwoItemUseRules.IsTrueSightPotion(source.Record(handle));
-            bool invisibilityPotion = EpisodeTwoItemUseRules.IsInvisibilityPotion(source.Record(handle));
-            bool resistancePotion = EpisodeTwoItemUseRules.TryReadResistancePotion(source.Record(handle), out _);
-            bool speedPotion = EpisodeTwoItemUseRules.IsSpeedPotion(source.Record(handle));
-            bool shieldScroll = EpisodeTwoItemUseRules.IsShieldScroll(source.Record(handle));
-            bool detectMonsters = EpisodeTwoItemUseRules.IsDetectMonstersPotion(source.Record(handle));
-            bool detectMonstersScroll = EpisodeTwoItemUseRules.IsDetectMonstersScroll(source.Record(handle));
-            bool detectObjects = EpisodeTwoItemUseRules.IsDetectObjectsPotion(source.Record(handle));
-            bool detectObjectsScroll = EpisodeTwoItemUseRules.IsDetectObjectsScroll(source.Record(handle));
-            bool detectTrapsScroll = EpisodeTwoItemUseRules.IsDetectTrapsScroll(source.Record(handle));
-            bool detectTrapsPotion = EpisodeTwoItemUseRules.IsDetectTrapsPotion(source.Record(handle));
-            bool mapQuadrant = EpisodeTwoItemUseRules.IsMapQuadrantScroll(source.Record(handle));
-            bool mapLevel = EpisodeTwoItemUseRules.IsMapLevelScroll(source.Record(handle));
-            if (Word(world.Player.Data, 0x96) is >= 3 and <= 27 && world.Player.Data[0x4fce] == 0 &&
-                (phaseDoor || levitationPotion || levitationScroll || distillationOfWater || type102Potion || trueSightPotion || invisibilityPotion ||
-                 resistancePotion || speedPotion || shieldScroll || detectMonsters || detectMonstersScroll || detectObjects || detectObjectsScroll || detectTrapsPotion || detectTrapsScroll ||
-                 mapQuadrant || mapLevel || HealingItemRules.TryRead(source.Record(handle), out _, out _) ||
-                 ManaRestorationItemRules.TryRead(source.Record(handle), out _, out _) ||
-                 CurePoisonItemRules.Matches(source.Record(handle)) ||
-                 EpisodeTwoItemUseRules.TryReadRestoreAttributePotion(source.Record(handle), out _) ||
-                 EpisodeTwoItemUseRules.TryReadAttributeChangePotion(source.Record(handle), out _, out _)))
-                return UseDungeonItem(container, handle);
-            if (CanReadReturnRune(source.Record(handle)) || CanReadCreateTraps(source.Record(handle)) || CanReadDungeonBook(source.Record(handle)))
-                return UseDungeonItem(container, handle);
-            bool spellLearningBook = EpisodeTwoItemUseRules.IsSpellLearningBook(source.Record(handle));
-            bool teleportScroll = EpisodeTwoItemUseRules.IsTeleportScroll(source.Record(handle));
-            int restoreAttribute = EpisodeTwoItemUseRules.TryReadRestoreAttributePotion(source.Record(handle), out int attribute) ? attribute : -1;
-            bool restoreAttributePotion = restoreAttribute >= 0;
-            bool attributeChangePotion = EpisodeTwoItemUseRules.TryReadAttributeChangePotion(source.Record(handle), out int changedAttribute, out bool increaseAttribute);
-            bool healingItem = HealingItemRules.TryRead(source.Record(handle), out _, out _);
-            bool restoreMana = ManaRestorationItemRules.TryRead(source.Record(handle), out _, out _);
-            bool neutralizePoison = EpisodeTwoItemUseRules.IsNeutralizePoisonPotion(source.Record(handle)) ||
-                EpisodeTwoItemUseRules.IsNeutralizePoisonScroll(source.Record(handle));
-            ushort projectileSpell = ProjectileScrollSpell(source.Record(handle));
-            if (projectileSpell == 0 && !EpisodeTwoItemUseRules.IsSupported(source.Record(handle)))
-                throw new NotSupportedException("C2 item use is not recovered for this item.");
+            byte[] selected = source.Record(handle);
             ushort level = Word(world.Player.Data, 0x0096);
+            if (!CanUseItem(selected))
+                throw new NotSupportedException("C2 item use is not recovered for this item.");
+            ushort projectileSpell = ProjectileItemSpell(selected);
+            if (selected[0] is 3 or 4)
+            {
+                if (ChargedSpell(selected) == 10 && targetHandle == null && selected[14] >= 4)
+                    throw new ArgumentException("Choose an item or explicitly cancel identification.");
+                if (selected[14] < 4 || projectileSpell == 0)
+                    return UseChargedItem(handle, targetHandle);
+            }
+            if (selected[0] == 2 && ImmediateItemSpell(selected) is > 0 and var effect)
+            {
+                if (effect == 25 && level < 2) throw new ArgumentException("Teleport requires a dungeon.");
+                if (effect is 10 or 17 && (targetHandle is null or 0 || targetHandle == handle))
+                    throw new ArgumentException("Choose another item.");
+                return UseConsumable(container, handle, targetHandle);
+            }
+            bool phaseDoor = EpisodeTwoItemUseRules.IsPhaseDoorScroll(selected);
+            bool levitationPotion = EpisodeTwoItemUseRules.IsLevitationPotion(selected);
+            bool levitationScroll = EpisodeTwoItemUseRules.IsLevitationScroll(selected);
+            bool distillationOfWater = EpisodeTwoItemUseRules.IsDistillationOfWater(selected);
+            bool type102Potion = EpisodeTwoItemUseRules.IsType102Potion(selected);
+            bool trueSightPotion = EpisodeTwoItemUseRules.IsTrueSightPotion(selected);
+            bool invisibilityPotion = EpisodeTwoItemUseRules.IsInvisibilityPotion(selected);
+            bool resistancePotion = EpisodeTwoItemUseRules.TryReadResistancePotion(selected, out _);
+            bool speedPotion = EpisodeTwoItemUseRules.IsSpeedPotion(selected);
+            bool shieldScroll = EpisodeTwoItemUseRules.IsShieldScroll(selected);
+            bool detectMonsters = EpisodeTwoItemUseRules.IsDetectMonstersPotion(selected);
+            bool detectMonstersScroll = EpisodeTwoItemUseRules.IsDetectMonstersScroll(selected);
+            bool detectObjects = EpisodeTwoItemUseRules.IsDetectObjectsPotion(selected);
+            bool detectObjectsScroll = EpisodeTwoItemUseRules.IsDetectObjectsScroll(selected);
+            bool detectTrapsScroll = EpisodeTwoItemUseRules.IsDetectTrapsScroll(selected);
+            bool detectTrapsPotion = EpisodeTwoItemUseRules.IsDetectTrapsPotion(selected);
+            bool mapQuadrant = EpisodeTwoItemUseRules.IsMapQuadrantScroll(selected);
+            bool mapLevel = EpisodeTwoItemUseRules.IsMapLevelScroll(selected);
+            bool standardTurn = level == 0 || level == 2 && (world.Player.Data[0x4fce] == 1 || source.PlayerSlot(4) != container ||
+                CanReadBook(selected) || IsSpecialPotion(selected) || type102Potion || trueSightPotion || invisibilityPotion || speedPotion || resistancePotion) ||
+                level is >= 3 and <= 27 && world.Player.Data[0x4fce] == 0;
+            if (standardTurn && !EpisodeTwoItemUseRules.IsTeleportScroll(selected) && projectileSpell == 0)
+                return UseConsumable(container, handle, targetHandle);
+            bool spellLearningBook = EpisodeTwoItemUseRules.IsSpellLearningBook(selected);
+            bool teleportScroll = EpisodeTwoItemUseRules.IsTeleportScroll(selected);
+            int restoreAttribute = EpisodeTwoItemUseRules.TryReadRestoreAttributePotion(selected, out int attribute) ? attribute : -1;
+            bool restoreAttributePotion = restoreAttribute >= 0;
+            bool attributeChangePotion = EpisodeTwoItemUseRules.TryReadAttributeChangePotion(selected, out int changedAttribute, out bool increaseAttribute);
+            bool healingItem = HealingItemRules.TryRead(selected, out _, out _);
+            bool restoreMana = ManaRestorationItemRules.TryRead(selected, out _, out _);
+            bool neutralizePoison = EpisodeTwoItemUseRules.IsNeutralizePoisonPotion(selected) ||
+                EpisodeTwoItemUseRules.IsNeutralizePoisonScroll(selected);
             bool generatedTeleportTarget = teleportScroll && level is >= 3 and <= 27 &&
                 world.Width == Math.Min(64, 24 + level * 8) && world.Height == world.Width;
-            if ((healingItem || restoreMana) && (level == 0 || level == 2 && world.Player.Data[0x4FCE] == 1))
-            {
-                var staged = CloneWorld(world);
-                var store = new ItemStore(staged, image);
-                byte[] player = staged.Player.Data, item = store.Record(handle);
-                RequireEquipmentAction(player, store);
-                if (healingItem) ApplyHealingItem(player, item);
-                else ApplyManaPotion(player, item);
-                EpisodeTwoItemKnowledgeRules.Apply(2, player, item);
-                store.Remove(container, handle);
-                store.FreeInventory(handle);
-                string[] events = AdvanceEquipmentTime(player, staged, store, 100);
-                world = WithRetainedMapRecords(staged, store);
-                return new(ReadState(), [healingItem ? "You feel healthier!" : "You feel full of mystic power!", .. events]);
-            }
             if (!(level == 2 && world.Width == 25 && world.Height == 25 && !type102Potion && !trueSightPotion && !invisibilityPotion && !speedPotion && !resistancePotion || projectileSpell != 0 || generatedTeleportTarget) ||
                 projectileSpell == 0 && !generatedTeleportTarget && !spellLearningBook && source.PlayerSlot(4) != container || world.Player.Data[0x4FCE] != 0)
                 throw new NotSupportedException("C2 item use is recovered only for level two and supported dungeon scrolls.");
@@ -9209,21 +9432,26 @@ public sealed partial class EpisodeTwoStartSession
             string[] attributeChangeMessages = [];
             if (!generatedTeleportTarget && (Word(data, 0x4E1A) != 100 || (projectileSpell != 7 && Word(data, 0x4E1C) != 100) ||
                 Word(data, 0x425A) != 0 ||
-                (projectileSpell is not (7 or 13) && (Word(data, 0x4DEC) != 0 || Word(data, 0x4EE6) != 0)) ||
+                (projectileSpell == 0 && (Word(data, 0x4DEC) != 0 || Word(data, 0x4EE6) != 0)) ||
                 Word(data, 0x3D98 + 2 * 0x24) != 0))
                 throw new NotSupportedException("C2 potion-use time is not recovered with the current effects or level-spawn state.");
 
             if (teleportScroll || projectileSpell != 0)
             {
-                EpisodeTwoItemKnowledgeRules.Apply(2, data, items.Record(handle));
-                ushort load = Word(data, 0x4D18);
-                items.Remove(container, handle); items.FreeInventory(handle);
-                BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x4D18), load);
+                if (selected[0] == 3) SpendCharge(data, items.Record(handle));
+                else
+                {
+                    EpisodeTwoItemKnowledgeRules.Apply(2, data, items.Record(handle));
+                    ushort load = Word(data, 0x4D18);
+                    items.Remove(container, handle); items.FreeInventory(handle);
+                    BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x4D18), load);
+                }
                 BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0098), 6);
                 BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0238), 0x29);
                 BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x023C), projectileSpell == 7 ? Word(data, 0x4e1c) : 100u);
                 ItemStore.Put(data, 0x074E, projectileSpell != 0 ? projectileSpell : (ushort)6);
-                if (projectileSpell != 0) pendingMagicArrowTarget = true;
+                if (projectileSpell == 2) pendingLightTarget = true;
+                else if (projectileSpell != 0) pendingMagicArrowTarget = true;
                 else
                 {
                     // Deep dungeon movement needs the active exploration mode. The pending flag locks input.
@@ -9396,7 +9624,8 @@ public sealed partial class EpisodeTwoStartSession
                 throw new ArgumentException("No Episode Two Light target is pending.");
             if ((uint)x >= world.Width || (uint)y >= world.Height) throw new ArgumentOutOfRangeException(nameof(x));
             ushort castingTime = Word(current, 0x023C);
-            if (castingTime != 50) throw new NotSupportedException("C2 Light target time is recovered only for 50-unit casts.");
+            bool wand = castingTime == 100 && SupportsDungeonSpellScheduling(current);
+            if (castingTime != 50 && !wand) throw new NotSupportedException("C2 Light requires a spell or wand action."); // recovery-guard: e2-projectile-target
 
             RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
             byte[] data = stagedWorld.Player.Data;
@@ -9404,16 +9633,28 @@ public sealed partial class EpisodeTwoStartSession
             byte[] map = data.AsSpan(0x0CF2, 0x3000).ToArray();
             LightSpellRules.Apply(map.AsSpan(0, world.Height * 192), world.Width, world.Height, new(data[0x4E23], data[0x4E22]),
                 new((short)x, (short)y), tileRevealMarkers, tileDefinitions);
-            AdvanceCalendar(data, castingTime);
-            if (!EpisodeTwoLevelTwoRecovery.TryRunClockOnlyDefaultActors(image, data, ReadScheduledActors(data, items)))
-                throw new NotSupportedException("C2 Light target time requires inactive, non-waking default-dispatch creatures.");
-            map.CopyTo(data, 0x0CF2);
+            List<string> messages = [];
+            if (wand)
+            {
+                if (generatedFloorNextHandle is ushort next) items.RestoreNextHandle(next);
+                map.CopyTo(data, 0x0CF2);
+                AdvanceDungeonAction(stagedWorld, items, castingTime, messages);
+                stagedWorld = WithRetainedMapRecords(stagedWorld, items);
+                if (generatedFloorNextHandle is not null) generatedFloorNextHandle = items.NextHandle;
+            }
+            else
+            {
+                AdvanceCalendar(data, castingTime);
+                if (!EpisodeTwoLevelTwoRecovery.TryRunClockOnlyDefaultActors(image, data, ReadScheduledActors(data, items)))
+                    throw new NotSupportedException("C2 Light target time requires inactive, non-waking default-dispatch creatures.");
+                map.CopyTo(data, 0x0CF2);
+            }
             BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0098), 0);
             BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0238), 0);
             BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x074E), 0xFFFF);
             pendingLightTarget = false;
             world = stagedWorld;
-            return new(ReadState(), []);
+            return new(ReadState(), messages.ToArray());
         }
     }
 
@@ -9436,6 +9677,7 @@ public sealed partial class EpisodeTwoStartSession
     void ApplyScrollSplash(byte[] data, List<string> feedback, ushort spell)
     {
         if (spell == 28) ApplySpellSplash(data, feedback, "Fireball", 1, 10);
+        else if (spell == 29) ApplySpellSplash(data, feedback, "Ball Lightning", 4, 9);
         else ApplySpellSplash(data, feedback, "Cold Ball", 2, 8);
         if (SignedWord(data, 0x4e02) <= 0)
         {
@@ -9489,9 +9731,12 @@ public sealed partial class EpisodeTwoStartSession
             if (!pendingMagicArrowTarget || Word(current, 0x0098) != 6 || Word(current, 0x0238) != 0x29 || spellIndex is not (3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35))
                 throw new ArgumentException("No Episode Two projectile spell target is pending.");
             if ((uint)x >= world.Width || (uint)y >= world.Height) throw new ArgumentOutOfRangeException(nameof(x));
-            bool scroll = Word(current, 0x023C) == 100 && (Word(current, 0x96), spellIndex) is (>= 3 and <= 27, 13) or (21, 28);
-            bool boltScroll = coldBolt && Word(current, 0x96) is >= 3 and <= 27 && Word(current, 0x023C) is 100 or 150;
-            if (!scroll && !boltScroll && Word(current, 0x023C) != 50) throw new NotSupportedException("Unsupported Episode II projectile turn cost."); // recovery-guard: e2-projectile-target
+            bool itemShot = Word(current, 0x96) is >= 3 and <= 27 && Word(current, 0x023C) == 100;
+            bool scroll = itemShot && areaDamage;
+            bool boltScroll = itemShot && spellIndex is 3 or 7 or 15 or 16 ||
+                coldBolt && Word(current, 0x96) is >= 3 and <= 27 && Word(current, 0x023C) == 150;
+            bool monsterItem = itemShot && spellIndex is 23 or 24 or 31 or 33 or 34 or 35;
+            if (!scroll && !boltScroll && !monsterItem && Word(current, 0x023C) != 50) throw new NotSupportedException("Unsupported Episode II projectile turn cost."); // recovery-guard: e2-projectile-target
 
             RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
             byte[] data = stagedWorld.Player.Data;
@@ -9510,25 +9755,25 @@ public sealed partial class EpisodeTwoStartSession
             });
             int targetCell = (point.Y * 64 + point.X) * 3;
             byte targetObject = map[targetCell + 2];
-            if ((slowMonster || hasteMonster) && (x != 1 || y != 13 || origin != new MapPosition(3, 14) || targetObject == 0 || map[targetCell] != 0x0a))
+            if (!monsterItem && (slowMonster || hasteMonster) && (x != 1 || y != 13 || origin != new MapPosition(3, 14) || targetObject == 0 || map[targetCell] != 0x0a))
                 throw new NotSupportedException($"C2 {(hasteMonster ? "Haste Monster" : "Slow Monster")} target completion is recovered only for the captured level-two Huge Ogre.");
-            if (teleportAway && (x != 1 || y != 13 || origin != new MapPosition(3, 14) || targetObject == 0 || map[targetCell] != 0x0a))
+            if (!monsterItem && teleportAway && (x != 1 || y != 13 || origin != new MapPosition(3, 14) || targetObject == 0 || map[targetCell] != 0x0a))
                 throw new NotSupportedException("C2 Teleport Away target completion is recovered only for the captured level-two Huge Ogre.");
-            if (cloneMonster && (x != 1 || y != 13 || origin != new MapPosition(3, 14) || targetObject == 0 || map[targetCell] != 0x0a))
+            if (!monsterItem && cloneMonster && (x != 1 || y != 13 || origin != new MapPosition(3, 14) || targetObject == 0 || map[targetCell] != 0x0a))
                 throw new NotSupportedException("C2 Clone Monster target completion is recovered only for the captured level-two Huge Ogre.");
-            if (transmogrifyMonster && (x != 1 || y != 13 || origin != new MapPosition(5, 13) || targetObject == 0 || map[targetCell] != 0x0a))
+            if (!monsterItem && transmogrifyMonster && (x != 1 || y != 13 || origin != new MapPosition(5, 13) || targetObject == 0 || map[targetCell] != 0x0a))
                 throw new NotSupportedException("C2 Transmogrify Monster target completion is recovered only for the captured level-two Huge Ogre.");
-            bool dungeonSleep = sleepMonster && SupportsDungeonSpellScheduling(data) && point != origin;
+            bool dungeonSleep = sleepMonster && SupportsDungeonSpellScheduling(data) && (itemShot || point != origin);
             if (sleepMonster && !dungeonSleep && (x != 1 || y != 13 || origin != new MapPosition(3, 14) || targetObject == 0 || map[targetCell] != 0x0a))
                 throw new NotSupportedException("C2 Sleep Monster target completion is recovered only for the captured level-two Huge Ogre.");
             bool returningArrow = IsReturningArrow(data, spellIndex);
-            bool dungeonBolt = (returningArrow || spellIndex is 3 or 7 or 16 && Word(data, 0x96) >= 3) && (point != origin || boltScroll);
-            if (scroll || dungeonBolt || dungeonSleep)
+            bool dungeonBolt = boltScroll || (returningArrow || spellIndex is 3 or 7 or 16 && Word(data, 0x96) >= 3) && point != origin;
+            if (scroll || dungeonBolt || dungeonSleep || monsterItem)
             {
                 var inventory = new ItemStore(stagedWorld, image);
                 if (generatedFloorNextHandle is ushort next) inventory.RestoreNextHandle(next);
-                string projectile = scroll ? areaSpellName : coldBolt ? "Cold Bolt" : lightningBolt ? "Lightning Bolt" : "Magic Arrow";
-                List<string> feedback = dungeonSleep ? [] : [map[targetCell] switch
+                string projectile = scroll ? areaSpellName : coldBolt ? "Cold Bolt" : fireBolt ? "Fire Bolt" : lightningBolt ? "Lightning Bolt" : "Magic Arrow";
+                List<string> feedback = dungeonSleep || monsterItem ? [] : [map[targetCell] switch
                 {
                     0 => $"The {projectile} hit the wall!",
                     16 => $"The {projectile} hits the door!",
@@ -9547,6 +9792,40 @@ public sealed partial class EpisodeTwoStartSession
                         ushort handle = Word(stagedWorld.MapObjects[index], 0);
                         if (handle == 0) continue;
                         byte[] victim = inventory.Record(handle);
+                        if (monsterItem && !sleepMonster)
+                        {
+                            if (victim[1] == 131)
+                            {
+                                feedback.Add("Surtur resists the spell!");
+                                continue;
+                            }
+                            MagicArrowRules.ReactToHit(victim, origin);
+                            if (cloneMonster || transmogrifyMonster)
+                                SummonNearPlayer(data, stagedWorld, inventory, ItemStore.Read32(data, 0x3d0a), spellIndex,
+                                    ItemStore.Read32(data, 0x4fca), victim);
+                            else if (teleportAway)
+                            {
+                                uint state = ItemStore.Read32(data, 0x4fca);
+                                var (tx, ty) = EpisodeTwoTeleportRules.FindDestination(data, tileDefinitions, tileCategories,
+                                    stagedWorld.MapObjects, victim[23], victim[22], ref state, generatedDungeon: true, itemEffect: true);
+                                ItemStore.Put32(data, 0x4fca, state);
+                                if (!RelocateGeneratedActorToEmptyCell(data, stagedWorld, inventory, victim, new((short)tx, (short)ty)))
+                                    feedback.Add(EpisodeTwoItemUseRules.NoEffectMessage);
+                            }
+                            else
+                            {
+                                int speedOffset = slowMonster ? 7 : 6;
+                                int delta = Math.Min(50, 255 - victim[speedOffset]);
+                                victim[speedOffset] += (byte)delta;
+                                ItemStore.Put(data, 0x4ee6, 10);
+                                ItemStore.Put(data, 0x4ee8, (ushort)(slowMonster ? 0x8d : 0x8e));
+                                ItemStore.Put(data, 0x4eea, handle);
+                                ItemStore.Put(data, 0x4eec, unchecked((ushort)-delta));
+                                ItemStore.Put(data, 0x4eee, 0);
+                                feedback.Add(slowMonster ? "The monster slows down!" : "The monster speeds up!");
+                            }
+                            continue;
+                        }
                         if (dungeonSleep)
                         {
                             // CASTLE2 1090:2ffe tests the species mask via 1078:50d6 before applying sleep.
@@ -9586,8 +9865,8 @@ public sealed partial class EpisodeTwoStartSession
                                 continue;
                             }
                         }
-                        byte attackType = fireball ? (byte)1 : coldBolt || coldBall ? (byte)2 : lightningBolt ? (byte)4 : (byte)19;
-                        byte baseDamage = fireball ? (direct ? (byte)20 : (byte)10) : coldBall ? (direct ? (byte)16 : (byte)8) : coldBolt ? (byte)8 : lightningBolt ? (byte)10 : (byte)6;
+                        byte attackType = fireball || fireBolt ? (byte)1 : coldBolt || coldBall ? (byte)2 : lightningBolt || ballLightning ? (byte)4 : (byte)19;
+                        byte baseDamage = fireBolt ? (byte)12 : ballLightning ? (direct ? (byte)18 : (byte)9) : fireball ? (direct ? (byte)20 : (byte)10) : coldBall ? (direct ? (byte)16 : (byte)8) : coldBolt ? (byte)8 : lightningBolt ? (byte)10 : (byte)6;
                         var (amount, resisted) = CreatureDamageRules.IsImmune(attackType, traits, Word(code, 0xc9 + offset))
                             ? default(CreatureDamage) : CreatureDamageRules.Modify(attackType, baseDamage, traits, Word(code, 0xcb + offset));
                         bool killed = SignedWord(victim, 2) <= amount;
@@ -10459,7 +10738,7 @@ public sealed partial class EpisodeTwoStartSession
         string? deathReason = data[0x4FCE] == 4
             ? Encoding.Latin1.GetString(data.AsSpan(0x4E94, 80)).Split('\0')[0]
             : null;
-        EpisodeTwoLevelUpChoiceView[] levelUpChoices = (pendingLevelUpAttack?.Progress ?? disarmLevelUp?.Progress)?.Choices
+        EpisodeTwoLevelUpChoiceView[] levelUpChoices = (pendingLevelUpAttack?.Progress ?? pendingExperienceChoice?.Progress)?.Choices
             .Select(index => new EpisodeTwoLevelUpChoiceView(index, EpisodeTwoTableItemNameRecovery.ReadSpellName(image, index)))
             .ToArray() ?? [];
         var wallet = snapshotItems.Wallet();
@@ -10526,7 +10805,7 @@ public sealed partial class EpisodeTwoStartSession
                 7 => "cold-bolt", 13 => "cold-ball", 15 => "fire-bolt", 16 => "lightning-bolt", 23 => "sleep-monster", 24 => "slow-monster", 28 => "fireball", 29 => "ball-lightning", 31 => "transmogrify-monster", 33 => "haste-monster", 34 => "teleport-away", 35 => "clone-monster", _ => "magic-arrow"
             } : pendingClairvoyanceSpellTarget ? "clairvoyance-spell" : pendingClairvoyanceTarget ? "clairvoyance" : null,
             freeHandItem, equipment, levelUpChoices, sign == 0 ? null : OriginalTextRecovery.Read(image, sign), merchant, carried, wallet.Bank,
-            CarriedHandles(snapshotItems).Where(h => CanUseIdentifyStaff(Record(h)) && Record(h)[14] >= 4).ToArray(), details, bag != 0 && (inventory.Length != 0 || freeHand != 0) && CanEquipmentAction(data));
+            CarriedHandles(snapshotItems).Where(h => ChargedSpell(Record(h)) == 10 && Record(h)[14] >= 4).ToArray(), details, bag != 0 && (inventory.Length != 0 || freeHand != 0) && CanEquipmentAction(data));
     }
 
     ushort[] EquipmentTargetSlots(ItemStore items, ushort handle)

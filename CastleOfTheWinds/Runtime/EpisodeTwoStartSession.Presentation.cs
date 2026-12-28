@@ -139,6 +139,11 @@ public sealed partial class EpisodeTwoStartSession
             var equipment = s.Equipment ?? [];
             if (s.FreeHand is { } held)
                 equipment = [.. equipment, new GearView(7, "Free hand", held.Handle, held.Name, CanEquipmentAction(data))];
+            var belt = TacticalView.ReadBelt(items, Describe);
+            var uses = new List<UseMenuView>();
+            for (int i = 0; i < belt.Length; i++)
+                if (belt[i] is { } item && CanUseItem(items.Record(item.Handle)))
+                    uses.Add(new((ushort)(15 + i), item.Handle, item.Name, true));
             var state = new OpeningSnapshot(s.X, s.Y, s.Health, s.MaximumHealth, s.Mana, s.MaximumMana,
                 s.CharacterLevel, s.Clock, [], s.Attributes.Select(a => (int)a).ToArray(), data[0x4e28] != 0, s.Sign ?? "",
                 s.Wallet, s.Bank, s.Merchant is { } m ? new(m.Type, m.Name, m.Stock) : null,
@@ -146,11 +151,10 @@ public sealed partial class EpisodeTwoStartSession
                 s.LevelUpChoices is { Length: > 0 } choices ? new(s.CharacterLevel, choices.Select(a => new SpellOptionView(a.Index, a.Name)).ToArray()) : null,
                 s.DeathReason, s.Ground, IdentifyTargets: s.IdentifyTargets, RemoveCurseTargets: s.RemoveCurseTargets,
                 Casting: s.Targeting == null ? null : new(Guid.Empty, "target", 0, s.X, s.Y, [], SpellIndex: Word(data, 0x074E)),
-                UseMenu: items.UseMenuEntries().Where(e => e.Selection >= 15 && CanUseItem(items.Record(e.Handle)))
-                    .Select(e => new UseMenuView(e.Selection, e.Handle, Describe(e.Handle), true)).ToArray(),
+                UseMenu: uses.ToArray(),
                 SpellShortcuts: spells.Take(10).Select(a => a.Index).ToArray());
             return new(state, s.Width, s.Height, cells, actors.ToArray(),
-                TacticalView.ReadBelt(items, Describe),
+                belt,
                 ExperienceView.Read(s.Experience, s.CharacterLevel, Word(data, 0x4d66), Word(data, 0xae)),
                 PlayerEffects.Read(data, items, actTwo: true));
         }
