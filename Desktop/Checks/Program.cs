@@ -19,6 +19,8 @@ var initial = view.State;
 Check(initial.X == 54 && initial.Y == 7 && view.Actors.Length == 4 && view.Actors.All(a => a.Species == 7 && a.Name == "Kobold"), "level six opening");
 Check(view.Cells[10 * view.Width + 52].Loot == new GroundStack(new ItemKind(2, 1), 1, "A Book of Spells")
       && view.Cells.Where(c => c.Loot != null).Select(c => c.Loot.Value.Icon.Kind).Distinct().Count() == 4, "book, coins, potion and parchment on the floor");
+Check(view.Actors.All(a => a.Handle != 0 && a.Health > 0 && a.Health <= a.MaximumHealth) &&
+    view.Actors.DistinctBy(a => a.Handle).Count() == view.Actors.Length, "visible combatants have distinct identities and valid health");
 var cast = g.CastSpell(3).Casting!;
 var cancelled = g.CancelTarget(cast.Id);
 Check(cancelled.Casting == null && cancelled.Mana == 4 && cancelled.Clock == initial.Clock, "cancel exits targeting");

@@ -19,7 +19,35 @@ public readonly record struct TrapView(byte Kind, byte Icon, string Name)
         return new((byte)kind, data[(actTwo ? 0x516 : 0x5f2) + kind], OriginalTextRecovery.Read(image, text));
     }
 }
-public readonly record struct ActorView(int X, int Y, byte Species, string Name);
+public readonly record struct ActorView(int X, int Y, byte Species, string Name,
+    ushort Handle, ushort Health, ushort MaximumHealth);
+public readonly record struct ItemDetails(uint Weight, uint Bulk, bool Identified,
+    int? MinimumDamage, int? MaximumDamage, int? Armor, ContainerCapacity? Capacity)
+{
+    internal static ItemDetails Read(ItemStore items, ushort handle)
+    {
+        byte[] record = items.Record(handle);
+        var load = items.Contribution(handle);
+        bool known = (record[9] & 1) != 0;
+        int? minimum = null, maximum = null, armor = null;
+        // Only identified, immediate equip effects. Conditional bonuses depend on the opponent.
+        if (known && record[0] is >= 5 and <= 14 && (record[8] & 1) != 0)
+            for (int i = 0; i < (record[10] & 15); i++)
+            {
+                int at = 12 + i * 10;
+                ushort flags = ItemStore.Word(record, at);
+                if ((flags & 0x8400) != 0x400) continue;
+                int value = (short)ItemStore.Word(record, at + 4);
+                if ((flags & 0x3ff) is 3 or 56) armor = (armor ?? 0) + value;
+                if ((flags & 0x3ff) != 13 || record[0] != 6) continue;
+                int count = ItemStore.Word(record, at + 6);
+                minimum = Math.Max(1, count + value);
+                maximum = Math.Max(1, count * ItemStore.Word(record, at + 8) + value);
+            }
+        return new(load.Weight, load.Word10, known, minimum, maximum, armor,
+            record[0] is 15 or 16 && (record[9] & 128) != 0 ? items.Capacity(handle) : null);
+    }
+}
 public readonly record struct ItemKind(byte Kind, byte Variant)
 {
     public bool IsPack => Kind == 16 && Variant is 1 or 3 or 6 or 10 or 11 or 12;
@@ -189,6 +217,11 @@ public sealed partial class OpeningGameSession
         GearSlotsFor(GetItemKind(item.Handle).Kind).Any(slots.Contains);
 
     // Spell selectors can expose belt and container items between map updates.
+    public ItemDetails GetItemDetails(ushort handle)
+    {
+        lock (gate) return ItemDetails.Read(items, handle);
+    }
+
     public ItemKind GetItemKind(ushort handle)
     {
         lock (gate)
@@ -205,9 +238,11 @@ public sealed partial class OpeningGameSession
         byte[] list = items.Record(Word(0x4eba));
         for (int i = 0; i < ItemStore.Word(list, 0); i++)
         {
-            var actor = items.Record(ItemStore.Word(list, 4 + i * 2));
+            ushort handle = ItemStore.Word(list, 4 + i * 2);
+            var actor = items.Record(handle);
             if (tiles.IsVisible(world.Player.Data, new(actor[23], actor[22]), actor))
-                yield return new(actor[23], actor[22], actor[1], EntityDataRecovery.ReadName(image, actor[1]));
+                yield return new(actor[23], actor[22], actor[1], EntityDataRecovery.ReadName(image, actor[1]),
+                    handle, ItemStore.Word(actor, 2), ItemStore.Word(actor, 4));
         }
     }
 }

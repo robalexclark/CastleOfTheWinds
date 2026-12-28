@@ -42,6 +42,9 @@ static class Campaign
         var sword = shop.Merchant.Stock.First(i => game.GetItemKind(i.Handle) == new ItemKind(6, 7));
         Assert(game.CanWieldWeapon(sword.Handle) && !game.CanWieldWeapon(armor.Handle) &&
             shop.Equipment.Any(i => i.Slot == 2 && i.Name.Contains("Dagger")), "weapon compatibility with the starter dagger equipped");
+        var blade = game.GetItemDetails(sword.Handle);
+        Assert(blade.Weight == 1000 && blade.Bulk == 5000 && blade.MinimumDamage == 1 && blade.MaximumDamage == 6 && game.GetItemDetails(armor.Handle).Armor > 0
+            && game.Snapshot().Clock == shop.Clock, "known weapon comparison uses native dice and takes no time");
         game.Buy(armor.Handle);
         Assert(game.ResolveTurn().State.Purchase != null, "shop confirmation");
         game.ResolvePurchase(true);

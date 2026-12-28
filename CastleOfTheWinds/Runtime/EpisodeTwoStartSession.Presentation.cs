@@ -13,6 +13,11 @@ public sealed partial class EpisodeTwoStartSession
 
     public byte[] Save() => EncodeApplicationSave();
 
+    public ItemDetails GetItemDetails(ushort handle)
+    {
+        lock (gate) return ItemDetails.Read(new ItemStore(world, image), handle);
+    }
+
     public ItemKind GetItemKind(ushort handle)
     {
         lock (gate)
@@ -96,7 +101,8 @@ public sealed partial class EpisodeTwoStartSession
                     byte species = actor[1];
                     if (!EpisodeTwoEntityGraphicsRules.IsVisible(data, new(x, y), species, creatures, terrainDefinitions, mapMode: true)) continue;
                     ushort name = (ushort)(Word(creatures, 0xc32 + species * 2) & 0x3fff);
-                    actors.Add(new(x, y, species, OriginalTextRecovery.Read(image, name)));
+                    actors.Add(new(x, y, species, OriginalTextRecovery.Read(image, name),
+                        Word(record, 0), Word(actor, 2), Word(actor, 4)));
                 }
             var spells = s.Spells.Select(a => new SpellView(a.Index, a.Name, a.ManaCost, a.CanCast)).ToArray();
             var equipment = s.Equipment ?? [];
