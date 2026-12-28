@@ -229,7 +229,7 @@ public partial class Main : Node3D
                 if (cell is { } tile)
                 {
                     var delta = tile - new Vector2I(state.X, state.Y);
-                    bool actor = view.Actors.Any(a => a.X == tile.X && a.Y == tile.Y);
+                    bool actor = ActorAt(tile);
                     var site = view.Cells[tile.Y * view.Width + tile.X];
                     bool building = Outdoors && site.Site is not (null or "Passage");
                     Heading(delta == Vector2I.Zero && !building && site.Trap == null ? "Your character" : DescribeCell(tile),
@@ -315,14 +315,14 @@ public partial class Main : Node3D
         }
         menu.Position = FitMenu(at);
     }
-    void Cast(int index, Vector2I? target = null)
+    void Cast(int index, Vector2I? target = null, ushort? item = null)
     {
         if (state.Casting != null) return;
         var spell = state.Spells.FirstOrDefault(s => s.Index == index);
         if (spell == null || !ReadyToCast(spell)) { Message = "Spell unavailable."; return; }
         Cue(true);
-        if (second != null) { CastSecond(index, target); return; }
-        state = game.CastSpell(index);
+        if (second != null) { CastSecond(index, target, item); return; }
+        state = game.CastSpell(index, item);
         UpdateStatus();
         if (state.Casting?.Phase == "target")
         {
@@ -334,6 +334,9 @@ public partial class Main : Node3D
     }
     static readonly Vector2I[] directions = { new(0, -1), new(1, -1), new(1, 0), new(1, 1), new(0, 1), new(-1, 1), new(-1, 0), new(-1, -1) };
     Vector2I PositionOnMap => new(state.X, state.Y);
+    bool ActorAt(Vector2I cell) => view.Actors.Any(a => a.X == cell.X && a.Y == cell.Y);
+    // A visible creature can stand on a tile whose floor has not been revealed yet.
+    bool CanPick(Vector2I cell) => floors.Contains(cell) || ActorAt(cell);
     bool CanRoute(Vector2I cell) => view.Actors.Length == 0 && floors.Contains(cell) &&
         (cell - PositionOnMap).LengthSquared() > 2;
 
@@ -472,7 +475,11 @@ public partial class Main : Node3D
             if (gap < distance) { cell = new(x, y); distance = gap; }
         }
         Pick(state.X, state.Y, 1.3f);
-        foreach (var actor in view.Actors) Pick(actor.X, actor.Y, 1);
+        foreach (var actor in view.Actors)
+        {
+            var model = opponents[actor.Handle].GetChild<MeshInstance3D>(2);
+            Pick(actor.X, actor.Y, model.GetAabb().End.Y * model.Scale.Y);
+        }
         return cell;
     }
 
@@ -537,7 +544,7 @@ public partial class Main : Node3D
             Guard(() =>
             {
                 var cell = PickCell(start);
-                OpenActions(start, floors.Contains(cell) ? cell : null);
+                OpenActions(start, CanPick(cell) ? cell : null);
             });
         }
     }

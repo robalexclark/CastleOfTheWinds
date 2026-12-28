@@ -54,7 +54,6 @@ public partial class Main
         Link(rest, "Rest for health", () => Step(59));
         Link(rest, "Rest for mana", () => Step(80));
         if (game != null) Link(list, "Drink from fountain", () => Apply(game.DrinkFromFountain()));
-        Link(list, "Return", ClearOverlay);
     }
 
     void Character()
@@ -78,7 +77,6 @@ public partial class Main
                 Caption(list, $"{attributes[i]}   {s.Attributes[i + 4]}     /     Base   {s.Attributes[i]}", 16, "86dacb");
             Caption(list, $"Level   {s.CharacterLevel}     ·     Experience   {s.Experience}\nArmor   {s.Stats.Armor}     ·     Speed   {s.Stats.Speed}\nWeight   {s.Stats.Weight} / {s.Stats.RatedWeight}");
         }
-        Link(list, "Return", ClearOverlay);
     }
 
     void Pickup()
@@ -168,6 +166,7 @@ public partial class Main
         var list = Sheet($"Belt slot {slot + 1}", Inventory);
         if (view.Belt[slot] is { } held)
         {
+            IdentifyOption(list, held.Handle);
             UseOption(list, held.Handle);
             Link(list, "Return to pack   ·   " + held.Name, () => Apply(game.TransferItem(held.Handle, "bag")), GearIcon(held.Handle));
         }
@@ -198,10 +197,36 @@ public partial class Main
 
     void TakeInHand() => Apply(game.TakeFloorItemToFreeHand());
 
+    bool CanIdentify(ushort handle) => state.IdentifyTargets?.Any(i => i.Handle == handle) == true;
+    string Sage => second == null ? "Snorri the Sage in the village" : "Geirmund the Sage in the keep";
+
+    void IdentifyOption(Container list, ushort handle)
+    {
+        if (!CanIdentify(handle)) return;
+        var spell = state.Spells.FirstOrDefault(s => s.Index == 10);
+        bool ready = spell != null && ReadyToCast(spell);
+        if (spell != null)
+        {
+            Link(list, $"Cast Identify   ·   {Cost(spell)}", () =>
+            {
+                Cast(10, item: handle);
+                if (!overlay.Visible && state.Casting == null && view.Actors.Length == 0 &&
+                    state.Bag.FirstOrDefault(i => i.Handle == handle) is { } result && !CanIdentify(handle))
+                    Inspect(result);
+            }, SpellIcon(10)).Disabled = !ready;
+        }
+        string reason = spell == null ? "You haven't learned Identify."
+            : ready ? "Casting takes time and can be interrupted."
+            : spell.ManaCost > state.Mana ? $"You need {spell.ManaCost - state.Mana} more mana."
+            : "Identify is unavailable right now.";
+        Caption(list, $"{reason} For a paid appraisal, take this item in your pack to {Sage} and choose Identify.", 15, "f4c08a");
+    }
+
     void Inspect(ItemView item)
     {
         var list = Sheet(item.Name, Inventory);
-        Compare(list, item);
+        Compare(list, item, inspecting: true);
+        IdentifyOption(list, item.Handle);
         var kind = Kind(item.Handle);
         if (kind.IsPack) PackOption(list, item.Handle);
         else if (CanEquip(item))
@@ -378,10 +403,10 @@ public partial class Main
     }
 
     int secondSpell;
-    void CastSecond(int spell, Vector2I? target)
+    void CastSecond(int spell, Vector2I? target, ushort? itemHandle)
     {
         secondSpell = spell;
-        if (spell is 10 or 17)
+        if (itemHandle == null && spell is (10 or 17))
         {
             var list = Sheet("Choose an item", ClearOverlay);
             var items = Scroll(list, 320);
@@ -389,7 +414,7 @@ public partial class Main
                 Link(items, item.Name, () => Refresh(second.CastSpell(spell, item.Handle).Message), GearIcon(item.Handle));
             Link(list, "Cancel", ClearOverlay); return;
         }
-        var result = second.CastSpell(spell);
+        var result = second.CastSpell(spell, itemHandle);
         Refresh(result.Message);
         if (state.Casting != null && target is { } tile) Shoot(tile);
     }

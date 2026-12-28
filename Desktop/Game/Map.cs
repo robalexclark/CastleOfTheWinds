@@ -44,7 +44,7 @@ public partial class Main
         var row = Line(sheet);
         var heading = Caption(row, $"{Chapter}   /   {Location}     ·     {state.X}, {state.Y}", 21);
         heading.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        Link(row, "Return   [M]", ClearOverlay).CustomMinimumSize = new(150, 38);
+        CloseButton(row);
         var map = new Control { Name = "ExploredMap", CustomMinimumSize = new(870, 552) };
         fullMap = map;
         sheet.AddChild(map);
@@ -196,14 +196,14 @@ public partial class Main
         if (position is { } pos)
         {
             var picked = PickCell(pos);
-            if (Known(picked) && floors.Contains(picked)) cell = picked;
+            if (CanPick(picked)) cell = picked;
         }
         if (hover == cell && showingLoot == loot) return;
         var cursor = Input.CursorShape.Arrow;
         if (cell is { } c)
         {
             var tile = view.Cells[c.Y * view.Width + c.X];
-            if (state.Casting != null || view.Actors.Any(a => a.X == c.X && a.Y == c.Y)) cursor = Input.CursorShape.Cross;
+            if (state.Casting != null || ActorAt(c)) cursor = Input.CursorShape.Cross;
             else if (tile.Site != null || tile.Loot != null || tile.Trap != null || tile.Id is 16 or 17 or 18 or 19)
                 cursor = Input.CursorShape.PointingHand;
         }
@@ -254,7 +254,7 @@ public partial class Main
         }
         if (hover is not { } p) return;
         var tile = view.Cells[p.Y * view.Width + p.X];
-        bool enemy = view.Actors.Any(a => a.X == p.X && a.Y == p.Y);
+        bool enemy = ActorAt(p);
         var color = enemy || tile.Trap != null ? hazard : state.Casting != null ? stairColor : siteColor;
         var center = new V(p.X, .04f, p.Y);
         Vector2 Corner(float x, float z) => camera.UnprojectPosition(center + new V(x, 0, z));

@@ -24,10 +24,7 @@ public partial class Main
         var coins = Caption(header, $"Purse   {state.Wallet:N0}     Bank   {state.Bank:N0}", 15, "ffda99");
         coins.CustomMinimumSize = new(255, 0);
         coins.VerticalAlignment = VerticalAlignment.Center;
-        var close = Link(header, "Return", ClearOverlay);
-        close.FocusMode = Control.FocusModeEnum.All;
-        close.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
-        close.CustomMinimumSize = new(105, 36);
+        CloseButton(header);
         list.AddChild(new HSeparator());
         var board = new Control { CustomMinimumSize = new(1128, 600) };
         list.AddChild(board);
@@ -181,6 +178,7 @@ public partial class Main
                     action = () => Remove(slot);
                     desc += "   ·   Return to pack";
                 }
+                else if (CanIdentify(gear.Handle)) action = () => ManageGear(gear);
                 else desc += "   ·   Cannot remove";
             }
             var button = Tile(board, text, gear == null ? GearIcon(new ItemKind(kind, 0)) : GearIcon(gear.Handle), desc, action, gear == null);
@@ -350,6 +348,7 @@ public partial class Main
     void ManageGear(GearView gear)
     {
         var list = Sheet(gear.Name, Inventory);
+        IdentifyOption(list, gear.Handle);
         UseOption(list, gear.Handle);
         if (gear.Slot == 7 && Kind(gear.Handle).IsPack) PackOption(list, gear.Handle);
         if (game != null && gear.CanOpen) Link(list, "Open", () => Apply(game.OpenContainer(gear.Handle)));

@@ -24,6 +24,8 @@ Press **F**, choose **Search nearby** on the action bar or right-click and choos
 
 Press **I** to see your hero and all 13 equipment slots alongside the floor, pack and belt. The top row shows total weight against rated weight, bulk, purse and bank balance. Pack and belt limits appear above their own grids. Hover for the full item name and action. Select pack items to inspect them, worn equipment to remove it, or a floor item to pick up the pile. Scroll each grid independently. Sort your pack by name, weight or bulk, or filter by item type. Sorting changes only the display. Hover over or focus a pack item to compare its weight, bulk and known equipment effects. Damage is the base range before opponent-specific effects. Right-click gear for item actions.
 
+Select an unidentified pack item to see identification options. **Cast Identify** uses the displayed mana cost and targets that item directly. Monsters can interrupt the spell. For a paid appraisal, carry the item in your pack to Snorri the Sage in Act I or Geirmund the Sage in Act II and choose **Identify**. Use the **×** in the upper-right corner or **Esc** to close inventory.
+
 Floor items use the inventory icons. A count beside the icon marks a pile. In Act I, use **Take in free hand** on a single item, or open your pack with **I**, select the spellbook and choose **Hold in free hand**. Then choose **Read** above the action bar or select the book in your free hand and choose **Read**. Moving a book from your pack to your hand and reading it both take time. Nearby monsters can attack during either action. Press **S** to find the learned spell.
 
 Press **I** and drag an item onto a highlighted slot. Drag worn gear to the pack to remove it. To replace the starter dagger, drop a sword onto the dagger or click the sword and choose **Equip · Replace Normal Dagger**. The dagger goes into your pack. Changing weapons costs two actions and can stop halfway if you take damage or more enemies appear. In Act I, if your pack cannot hold both weapons at once, the old weapon goes into your free hand. Drag it back into the pack once there is room. In Act I, drag pack items to the floor to drop them. Dragging from the floor to the pack uses the normal pickup action for the whole pile.
@@ -40,7 +42,7 @@ Press **S** to search learned spells by name, school or **Ready only**. Select *
 |---|---|
 | Arrows, Home, End, PgUp, PgDn | Step or strike in eight camera-relative directions |
 | Left click | Walk to explored ground, strike an adjacent enemy or choose a spell target |
-| Right click | Open quick slots, tile actions, spellbook and equipment. Targeted spells use the clicked tile. |
+| Right click | Open quick slots, tile actions, spellbook and equipment. Right-click an enemy and choose a targeted spell from a shortcut or the spellbook to cast at that enemy immediately. |
 | Click an empty spell slot or right-click a filled one | Assign or clear a spell. Act I stores slots in the save. Act II uses local preferences across heroes and only offers learned spells. |
 | M, C, J | Explored map, character sheet or journal |
 | L | Toggle the last 100 events since starting or loading a game |

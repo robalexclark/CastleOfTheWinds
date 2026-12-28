@@ -139,6 +139,17 @@ public partial class Main
         parent.AddChild(button);
         return button;
     }
+    void CloseButton(Container header)
+    {
+        var close = Link(header, "×", ClearOverlay);
+        close.AccessibilityName = "Close";
+        close.AccessibilityDescription = "Close   [Esc]";
+        close.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+        close.CustomMinimumSize = new(42, 40);
+        close.AddThemeFontSizeOverride("font_size", 24);
+        close.AddThemeColorOverride("font_color", Ink("ffda99"));
+    }
+
     static HBoxContainer Line(Container parent)
     {
         var line = new HBoxContainer();
@@ -200,7 +211,15 @@ public partial class Main
         var list = new VBoxContainer();
         list.AddThemeConstantOverride("separation", 8);
         panel.AddChild(list);
-        if (title != null) Caption(list, title, landscape ? 27 : 24, "ffda99");
+        if (title != null && cancel == ClearOverlay)
+        {
+            var header = Line(list);
+            var label = Caption(header, title, 24, "ffda99");
+            label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            label.VerticalAlignment = VerticalAlignment.Center;
+            CloseButton(header);
+        }
+        else if (title != null) Caption(list, title, landscape ? 27 : 24, "ffda99");
         return list;
     }
 

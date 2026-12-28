@@ -29,7 +29,7 @@ public partial class Main
         cell.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
     }
 
-    void Compare(Container parent, ItemView item)
+    void Compare(Container parent, ItemView item, bool inspecting = false)
     {
         var current = CompareWith(item.Handle);
         var selected = Details(item.Handle);
@@ -67,8 +67,9 @@ public partial class Main
         }
         if (selected.Capacity is { } load)
             Caption(parent, $"Capacity   {load.WeightCapacity:N0} g   ·   {load.Word10Capacity:N0} cm³", 14, "91d4c1");
-        if (!selected.Identified && kind.Kind is >= 5 and <= 14)
-            Caption(parent, "Identify this item to reveal its effects.", 14, "f4b496");
+        if (!inspecting && CanIdentify(item.Handle))
+            Caption(parent, state.Merchant == null ? "Unidentified   ·   Select this item for identification options."
+                : item.CanIdentify ? "Select this item on the Identify tab for an appraisal." : $"Ask {Sage} to identify this item.", 14, "f4b496");
     }
 
     TextureRect Trader(string title, int size)

@@ -90,9 +90,7 @@ public partial class Main
         filters.AddChild(ready);
         var pages = Scroll(list, 434);
         var message = Caption(list, "Use Slot to add a spell to your right-click menu.", 15, "98d6d3");
-        var foot = Line(list);
-        Link(foot, "Quick slots", () => { ClearOverlay(); OpenActions(origin, cell); });
-        Link(foot, "Return", ClearOverlay);
+        Link(list, "Quick slots", () => { ClearOverlay(); OpenActions(origin, cell); });
 
         void Assign(SpellView spell)
         {

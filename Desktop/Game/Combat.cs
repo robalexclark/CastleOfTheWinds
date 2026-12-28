@@ -131,7 +131,7 @@ public partial class Main
         Vector2 Project(Vector2I p) => camera.UnprojectPosition(new V(p.X, .08f, p.Y));
         var hit = KnownImpact(target, spell);
         bool area = spell is 13 or 28 or 29;
-        if (!Known(hit)) return "Beyond explored ground";
+        if (!Known(hit) && !ActorAt(hit)) return "Beyond explored ground";
         var tint = hit == target ? stairColor : hazard;
         guideLayer.DrawDashedLine(Project(PositionOnMap), Project(hit), tint, 2, 9);
         if (area)

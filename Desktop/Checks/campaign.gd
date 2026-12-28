@@ -205,7 +205,7 @@ func run():
     await press(KEY_M)
     await press(KEY_M)
     expect("North is up")
-    await press(KEY_ESCAPE)
+    await choose("×")
     await press(KEY_L)
     var log = game.find_children("*", "RichTextLabel", true, false)[0]
     if not log.is_visible_in_tree() or not log.text.contains("northern road"):
@@ -215,10 +215,10 @@ func run():
     await press(KEY_L)
     await click_at(Vector2(62, 67), MOUSE_BUTTON_LEFT)
     expect("Character")
-    await choose("Return")
+    await choose("×")
     await choose("Travel and actions")
     expect("Position   13, 17 ")
-    await choose("Return")
+    await choose("×")
     print("PASS map toggle, movement blocked on the map and log history")
     var gate = game.find_child("RoadGate", true, false)
     var labels = game.find_children("*", "Label3D", true, false)
@@ -230,14 +230,14 @@ func run():
     await create_timer(.85).timeout
     await choose("Travel and actions")
     expect("Position   13, 13 ")
-    await choose("Return")
+    await choose("×")
     await click_tile(13, 17, MOUSE_BUTTON_RIGHT)
     await choose("Walk here")
     await press(KEY_ESCAPE)
     await create_timer(.4).timeout
     await choose("Travel and actions")
     expect("Position   13, 14 ")
-    await choose("Return")
+    await choose("×")
     await click_tile(13, 17)
     await create_timer(.6).timeout
     print("PASS click travel and Escape interruption")
@@ -268,7 +268,7 @@ func run():
     await inventory_click("Normal Suit of Leather Armor")
     await choose("Equip")
     await press(KEY_I)
-    await choose("Return")
+    await choose("×")
     print("PASS inventory equipment removal and re-equipping from the pack")
     await press(KEY_F5)
     expect("Checkpoint saved.")
@@ -313,7 +313,7 @@ func run():
     await inventory_drag("Normal Dagger", "Equipment2")
     await inventory_drag("Normal Short Sword", "FLOOR")
     await inventory_drag("Normal Short Sword", "PACK")
-    await choose("Return")
+    await choose("×")
     print("PASS sword replacement by click and drag, incompatible slot, hand, pack and floor")
     # Act I small pack at 45,500 / 50,000 bulk. Either weapon fits, both together do not.
     for drag in [false, true]:
@@ -361,7 +361,7 @@ func run():
             quit(1)
             return
         await inventory_drag("Normal Quarter Staff", "PACK")
-        await choose("Return")
+        await choose("×")
     print("PASS quarterstaff replacement from a nearly full pack by click and drag")
     await press(KEY_ESCAPE)
     await choose("New campaign")
@@ -389,7 +389,7 @@ func run():
         push_error("The Large Pack was not equipped")
         quit(1)
         return
-    await choose("Return")
+    await choose("×")
     print("PASS buy, drag and click to change packs with items inside")
     await press(KEY_ESCAPE)
     await choose("New campaign")
@@ -449,7 +449,7 @@ func run():
     await click_at(quick.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
     expect("Return to pack   ·   Elixir")
     await choose("Back")
-    await choose("Return")
+    await choose("×")
     await click_at(Vector2(405, 320), MOUSE_BUTTON_RIGHT)
     await use_and_wait("Belt 1   ·   Drink Elixir")
     await click_at(Vector2(405, 320), MOUSE_BUTTON_RIGHT)
@@ -493,11 +493,11 @@ func run():
     await click_tile(24.75, 32.85)
     await choose("Travel and actions")
     expect("Position   25, 32")
-    await choose("Return")
+    await choose("×")
     await press(KEY_END)
     await choose("Travel and actions")
     expect("Position   24, 33")
-    await choose("Return")
+    await choose("×")
     print("PASS triangular walls and crossing by mouse and keyboard")
     await press(KEY_ESCAPE)
     await choose("Import a victorious hero")
@@ -506,7 +506,7 @@ func run():
     expect("◆  ACT II   /   THE KEEP")
     await press(KEY_C)
     expect("Constitution")
-    await choose("Return")
+    await choose("×")
     await press(KEY_UP)
     await press(KEY_F5)
     expect("Checkpoint saved.")
@@ -514,7 +514,7 @@ func run():
     await press(KEY_F9)
     await choose("Travel and actions")
     expect("Position   28, 22")
-    await choose("Return")
+    await choose("×")
     await click_at(root.get_camera_3d().unproject_position(Vector3(33, 2.2, 21)), MOUSE_BUTTON_LEFT)
     await create_timer(1.5).timeout
     expect("Steinthor Thorlaksson's House of Magic")
@@ -590,7 +590,7 @@ func run():
     await press(KEY_RIGHT)
     await choose("Travel and actions")
     expect("Position   20, 59")
-    await choose("Return")
+    await choose("×")
     await press(KEY_ESCAPE)
     await choose("Load a save")
     await load_save("shade-pit602.sav.gz")
@@ -639,6 +639,40 @@ func run():
             return
         shapes.append(matches[0].get_parent().get_child(2).mesh.get_instance_id())
     print("PASS eight distinct creature models in the depth-four encounter")
+    # Level-six application save loaded with spells 3, 4 and 10, before the first step reveals the floor.
+    for via_book in [false, true]:
+        await press(KEY_ESCAPE)
+        await choose("Load a save")
+        var dialog = game.find_children("*", "FileDialog", true, false)[0]
+        dialog.file_selected.emit(ProjectSettings.globalize_path("res://../Checks/targeting.sav"))
+        await process_frame
+        var body_point = root.get_camera_3d().unproject_position(Vector3(54, 1, 9))
+        await click_at(body_point, MOUSE_BUTTON_RIGHT)
+        expect("Kobold")
+        if via_book:
+            await choose("Spellbook")
+        await choose("Magic Arrow")
+        await create_timer(.55).timeout
+        expect("The Magic Arrow hit the Kobold!")
+        expect("Mana   4 / 5")
+    print("PASS right-clicking a visible creature on unrevealed ground aims both quick slots and spellbook")
+    await press(KEY_ESCAPE)
+    await choose("Load a save")
+    game.find_children("*", "FileDialog", true, false)[0].file_selected.emit(ProjectSettings.globalize_path("res://../Checks/targeting.sav"))
+    await process_frame
+    for key in [KEY_DOWN, KEY_DOWN, KEY_END, KEY_END]:
+        await press(key)
+    await press(KEY_G)
+    await press(KEY_I)
+    await inventory_click("A Book of Spells")
+    expect("Casting takes time")
+    await choose("Cast Identify   ·   3 MP")
+    expect("Mana   2 / 5")
+    if visible_text("Choose an item"):
+        push_error("Identify should use the inspected book directly")
+        quit(1)
+        return
+    print("PASS Identify from inventory targets the chosen item and consumes the spell cost")
     game.StartDemo()
     await process_frame
     await press(KEY_J)
@@ -698,8 +732,9 @@ func run():
     await press(KEY_I)
     await inventory_click("A Book of Spells")
     expect("Hold in free hand")
+    expect("You haven't learned Identify.")
     await choose("Back")
-    await choose("Return")
+    await choose("×")
     # Teleport out of reach before the timed healing animation consumes random draws.
     for spell in ["Phase Door", "Phase Door", "Phase Door", "Heal Minor Wounds"]:
         await press(KEY_S)

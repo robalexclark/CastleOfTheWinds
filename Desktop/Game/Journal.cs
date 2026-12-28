@@ -166,8 +166,6 @@ public partial class Main
             }
             if (journal.Traps.Count == 0) Caption(rows, "No traps discovered yet. Press F to search nearby.");
         }
-        var foot = Line(list);
-        Link(foot, "M    Map", ShowMap);
-        Link(foot, "Return", ClearOverlay);
+        Link(list, "M    Map", ShowMap);
     }
 }
