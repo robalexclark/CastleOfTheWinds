@@ -31,7 +31,7 @@
     },
     {
       "path": "CastleOfTheWinds.csproj",
-      "sha256": "9f098e429be5558aeb867cf0710ee13ba3000b508bb3847c4167437a0808e6e3",
+      "sha256": "3f45f9618915ca33db28e742c7e0ac1b8b722780ae21fd914b1718f933edb6f3",
       "review": "reviewed",
       "notes": "Original executables excluded from publish. Reviewed web build split. The shipped host references the engine instead of recompiling the simulation. Embedded E2 oracles and diagnostic code remain confined to the single-assembly development build."
     },

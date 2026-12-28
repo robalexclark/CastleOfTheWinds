@@ -33,7 +33,8 @@
     <EmbeddedResource Include="evidence/ghidra/episode-2-entity-draw-oracle.json.gz" LogicalName="CastleOfTheWinds.EpisodeTwoEntityDrawOracle.gz" />
   </ItemGroup>
   <Target Name="CheckRecoveryMetadata" BeforeTargets="BeforeBuild" Condition="'$(Configuration)' == 'Release'">
-    <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/analysis/check_recovery_ledger.py&quot;" />
+    <!-- Native ledger validation reads these two private inputs. The local recovery suite still requires both. -->
+    <Exec Condition="Exists('../castwind/castle1/CASTLE1.EXE') and Exists('../WINDOWS/SYSTEM/GDI.EXE')" Command="python3 &quot;$(MSBuildProjectDirectory)/analysis/check_recovery_ledger.py&quot;" />
     <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/analysis/check_recovery_admissions.py&quot;" />
   </Target>
   <Target Name="CheckCompiledRecoveryBoundary" AfterTargets="Build" Condition="'$(Configuration)' == 'Release' and '$(GameDistribution)' != 'true'">
