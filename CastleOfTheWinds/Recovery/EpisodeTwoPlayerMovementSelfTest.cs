@@ -3844,6 +3844,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(bearMan15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "463bc278fe49c04b4f7af18c4ade65f3e1af8cde10fdd944e467541abab2b26f",
             "Northern route bearMan15 diverged from CASTLE2.");
+        var dragonDoor15 = Load("fresh-north-dragonDoor15.sav.gz");
+        dragonDoor15.Move(42);
+        Require(dragonDoor15.Snapshot() is { X: 9, Y: 48, Health: 7, Clock: 155251 } &&
+            ItemStore.Read32(dragonDoor15.World.Player.Data, 0x4fca) == 0x3e7b0ea0u &&
+            Convert.ToHexStringLower(SHA256.HashData(dragonDoor15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "398b38443e2d48971d4a145528dde77ead01a43b5e6ece8a2c7ce8888fb1b6de",
+            "Northern route dragonDoor15 diverged from CASTLE2.");
+        Require(dragonDoor15.Scene().Operations.Where(op => op.X == 288 && op.Y == 1600 && op.Kind == 2)
+            .Select(op => op.ResourceId).SequenceEqual<ushort>([28, 322, 28, 322]), "Level 15 dragon must paint over the doorway.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
